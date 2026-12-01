@@ -1,0 +1,1 @@
+{"name":"hilton-kart-mobile","version":"2.0.0","private":true,"description":"Private browser kart racer with shared simulation","scripts":{"start":"node server.js"},"engines":{"node":">=18"}}
