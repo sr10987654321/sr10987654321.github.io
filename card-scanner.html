@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Card Scanner Test</title>
+<style>
+:root{--bg:#0e1411;--panel:#17201b;--line:#26332c;--ink:#eef3ef;--mute:#8fa198;--hi:#ffd23f;--green:#1f8a4c;
+--A:#e21b3c;--B:#1368ce;--C:#d89e00;--D:#26890c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;font-weight:700;flex:1}
+header h1 span{color:var(--hi)}
+.stat{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+@media(max-width:820px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}}
+.stage{position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:240px;overflow:hidden}
+.stage canvas{max-width:100%;max-height:100%;display:block}
+video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+.start p{color:var(--mute);max-width:420px;margin:0 0 6px}
+.start h2{margin:0;font-size:24px}
+button,.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px/1 inherit;font-family:inherit;padding:12px 16px;border-radius:10px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.primary{background:var(--hi);color:#1a1400;border-color:var(--hi);font-size:17px;padding:14px 26px}
+button.on{background:var(--green);border-color:var(--green)}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.btn input{display:none}
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto}
+@media(max-width:820px){aside{border-left:0;border-top:1px solid var(--line);max-height:46vh}}
+.controls{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.controls select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+.tally{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px 12px}
+.t{border-radius:10px;padding:8px 10px;color:#fff;display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.t b{font-size:22px}
+.summary{padding:0 12px 8px;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding:0 12px 12px}
+.cell{aspect-ratio:1;border-radius:8px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;transition:transform .15s}
+.cell small{font-size:11px;color:var(--mute);line-height:1}
+.cell b{font-size:17px;line-height:1.1}
+.cell.has{color:#fff;border-color:transparent}
+.cell.has small{color:rgba(255,255,255,.8)}
+.cell.now{transform:scale(1.08);box-shadow:0 0 0 2px #fff}
+.log{padding:0 12px 14px;font-size:13px;color:var(--mute);white-space:pre-wrap}
+.lockbar{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--hi);color:#1a1400;font-weight:800;padding:6px 14px;border-radius:99px}
+.locked .lockbar{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Card Scanner <span>test</span></h1>
+  <div class="stat" id="fps">–</div>
+  <div class="stat" id="seen"></div>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <video id="vid" playsinline muted autoplay></video>
+    <canvas id="view"></canvas>
+    <div class="lockbar">Answers locked</div>
+    <div class="start" id="start">
+      <h2>Plickers card scanner</h2>
+      <p>Point the camera at the class. Each card is read for its number and which letter is on top.</p>
+      <button class="primary" id="go">Start camera</button>
+      <label class="btn">Test with a photo<input type="file" id="photo" accept="image/*"></label>
+      <button id="selftest">Run self-test</button>
+      <p id="startMsg"></p>
+    </div>
+  </section>
+  <aside>
+    <div class="controls">
+      <button id="lock">Lock</button>
+      <button id="clear">Clear</button>
+      <button id="debug">Debug view</button>
+      <select id="res" aria-label="Processing resolution">
+        <option value="960">960 px (fast)</option>
+        <option value="1280" selected>1280 px</option>
+        <option value="1920">1920 px (long range)</option>
+      </select>
+    </div>
+    <div class="tally" id="tally"></div>
+    <div class="summary" id="summary"></div>
+    <div class="grid" id="grid"></div>
+    <div class="log" id="log"></div>
+  </aside>
+</main>
+
+<script>
+{
+// ---------- Card patterns, transcribed from PlickersCards_2up.pdf (version 1, cards 1-40) ----------
+// [card, letter printed on top in the PDF, top edge L->R, right edge T->B, bottom edge L->R, left edge T->B]
+// 1 = black. Corners and the inner ring are always black; the centre is always white.
+const CARDS = [
+[1,'B','111','010','111','111'],[2,'D','101','111','111','110'],[3,'D','101','111','111','000'],[4,'D','110','111','111','110'],
+[5,'A','111','111','000','011'],[6,'A','111','111','100','001'],[7,'A','111','111','010','001'],[8,'B','111','011','111','101'],
+[9,'A','101','111','000','111'],[10,'D','101','101','111','100'],[11,'C','010','101','101','111'],[12,'D','110','101','111','100'],
+[13,'A','101','111','010','011'],[14,'B','111','011','001','101'],[15,'A','101','111','000','001'],[16,'C','011','111','011','111'],
+[17,'D','111','110','111','000'],[18,'C','001','101','011','111'],[19,'D','101','110','111','010'],[20,'D','110','110','111','100'],
+[21,'B','111','010','011','011'],[22,'B','111','011','001','011'],[23,'A','110','111','000','001'],[24,'B','111','001','111','001'],
+[25,'C','010','111','001','111'],[26,'D','101','100','111','110'],[27,'B','111','000','101','001'],[28,'B','111','011','011','001'],
+[29,'D','110','100','111','000'],[30,'B','111','001','001','001'],[31,'C','010','100','001','111'],[32,'B','101','011','111','111'],
+[33,'C','000','111','111','101'],[34,'C','001','101','111','101'],[35,'C','010','101','111','101'],[36,'B','101','001','011','111'],
+[37,'B','101','010','011','111'],[38,'C','011','100','111','101'],[39,'D','100','111','101','000'],[40,'A','101','101','100','111']
+];
+const L = ['A','B','C','D'];
+const NCARDS = 40;
+
+function baseGrid(T,R,B,Lf){
+  const g=[...Array(5)].map(()=>Array(5).fill(1)); g[2][2]=0;
+  for(let i=0;i<3;i++){g[0][i+1]=+T[i];g[i+1][4]=+R[i];g[4][i+1]=+B[i];g[i+1][0]=+Lf[i];}
+  return g;
+}
+const rotCCW = g => g.map((row,r)=>row.map((_,c)=>g[c][4-r]));
+const EDGE = [[0,1],[0,2],[0,3],[1,4],[2,4],[3,4],[4,3],[4,2],[4,1],[3,0],[2,0],[1,0]];
+const FIXED = [[0,0,1],[0,4,1],[4,0,1],[4,4,1],[1,1,1],[1,2,1],[1,3,1],[2,1,1],[2,3,1],[3,1,1],[3,2,1],[3,3,1],[2,2,0]];
+const codeOf = g => EDGE.reduce((a,[r,c],i)=>a|(g[r][c]<<i),0);
+const pop = x => {x-=(x>>1)&0x55555555;x=(x&0x33333333)+((x>>2)&0x33333333);return(((x+(x>>4))&0x0F0F0F0F)*0x01010101)>>>24};
+
+const TABLE = []; // {code, n, letter, grid}
+for(const [n,top,T,R,B,Lf] of CARDS){
+  let g = baseGrid(T,R,B,Lf); const t = L.indexOf(top);
+  for(let k=0;k<4;k++){ TABLE.push({code:codeOf(g), n, letter:L[(t+k)%4], grid:g}); g = rotCCW(g); }
+}
+// integrity check
+let minD = 99, dupes = [];
+for(let i=0;i<TABLE.length;i++)for(let j=i+1;j<TABLE.length;j++){
+  const d = pop(TABLE[i].code^TABLE[j].code);
+  if(d===0) dupes.push(TABLE[i].n+TABLE[i].letter+'='+TABLE[j].n+TABLE[j].letter);
+  if(d<minD) minD=d;
+}
+
+function match(code){
+  let best=99,second=99,hit=null;
+  for(const e of TABLE){const d=pop(code^e.code); if(d<best){second=best;best=d;hit=e}else if(d<second)second=d;}
+  if(best===0 && second>0) return hit;
+  if(best===1 && second>=3) return hit;
+  return null;
+}
+
+// ---------- Image processing ----------
+let bufW=0,bufH=0,ii,bin,lab,parent;
+function ensure(W,H){
+  if(W===bufW&&H===bufH)return;
+  bufW=W;bufH=H; ii=new Uint32Array((W+1)*(H+1)); bin=new Uint8Array(W*H);
+  lab=new Int32Array(W*H); parent=new Int32Array((W*H>>2)+2);
+}
+function toGray(d,W,H,g){ for(let i=0,j=0;i<W*H;i++,j+=4) g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8; }
+
+function binarize(g,W,H){
+  const W1=W+1; let total=0;
+  for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=g[y*W+x];ii[(y+1)*W1+x+1]=ii[y*W1+x+1]+row;} total+=row;}
+  const mean=total/(W*H), R=Math.max(12,(W/14)|0), lo=mean*0.3;
+  for(let y=0;y<H;y++){
+    const y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);
+    for(let x=0;x<W;x++){
+      const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1);
+      const s=ii[y1*W1+x1]-ii[y0*W1+x1]-ii[y1*W1+x0]+ii[y0*W1+x0];
+      const n=(x1-x0)*(y1-y0), v=g[y*W+x];
+      bin[y*W+x]= (v*n < s*0.82 || v < lo) ? 1 : 0;
+    }
+  }
+}
+function find(a){while(parent[a]!==a){parent[a]=parent[parent[a]];a=parent[a]}return a}
+function uni(a,b){a=find(a);b=find(b);if(a!==b){if(a<b)parent[b]=a;else parent[a]=b}}
+
+function components(W,H){
+  let next=1; const cap=parent.length-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x; if(!bin[i]){lab[i]=0;continue}
+    let m=0; const nb=[];
+    if(x>0&&lab[i-1])nb.push(lab[i-1]);
+    if(y>0){ if(lab[i-W])nb.push(lab[i-W]); if(x>0&&lab[i-W-1])nb.push(lab[i-W-1]); if(x<W-1&&lab[i-W+1])nb.push(lab[i-W+1]); }
+    if(!nb.length){ if(next>=cap){lab[i]=0;continue} parent[next]=next; lab[i]=next++; continue; }
+    m=nb[0]; for(const v of nb) if(v<m)m=v;
+    lab[i]=m; for(const v of nb) if(v!==m) uni(m,v);
+  }
+  const area=new Int32Array(next),mnx=new Int32Array(next).fill(1e9),mny=new Int32Array(next).fill(1e9),mxx=new Int32Array(next),mxy=new Int32Array(next);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x; if(!lab[i])continue; const r=find(lab[i]); lab[i]=r;
+    area[r]++; if(x<mnx[r])mnx[r]=x; if(x>mxx[r])mxx[r]=x; if(y<mny[r])mny[r]=y; if(y>mxy[r])mxy[r]=y;
+  }
+  const out=[];
+  for(let r=1;r<next;r++){
+    if(!area[r]||parent[r]!==r)continue;
+    const w=mxx[r]-mnx[r]+1,h=mxy[r]-mny[r]+1;
+    if(w<11||h<11||w>W*0.7||h>H*0.9)continue;
+    if(w/h>2.6||h/w>2.6)continue;
+    if(area[r]<w*h*0.28)continue;
+    out.push({id:r,area:area[r],x0:mnx[r],y0:mny[r],x1:mxx[r],y1:mxy[r]});
+  }
+  return out;
+}
+function hull(P){
+  P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[];
+  for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+  for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+  lo.pop();up.pop();return lo.concat(up);
+}
+function quadOf(c,W){
+  const P=[];
+  for(let y=c.y0;y<=c.y1;y++){
+    let a=-1,b=-1;
+    for(let x=c.x0;x<=c.x1;x++) if(lab[y*W+x]===c.id){a=x;break}
+    if(a<0)continue;
+    for(let x=c.x1;x>=a;x--) if(lab[y*W+x]===c.id){b=x;break}
+    P.push([a,y],[a,y+1],[b+1,y],[b+1,y+1]);
+  }
+  const H=hull(P); if(H.length<4)return null;
+  let cx=0,cy=0; for(const p of H){cx+=p[0];cy+=p[1]} cx/=H.length;cy/=H.length;
+  const d2=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2;
+  let p1=H[0]; for(const p of H) if(d2(p,[cx,cy])>d2(p1,[cx,cy]))p1=p;
+  let p2=H[0]; for(const p of H) if(d2(p,p1)>d2(p2,p1))p2=p;
+  let p3=null,p4=null,s3=0,s4=0;
+  for(const p of H){const s=(p2[0]-p1[0])*(p[1]-p1[1])-(p2[1]-p1[1])*(p[0]-p1[0]); if(s>s3){s3=s;p3=p} if(s<s4){s4=s;p4=p}}
+  if(!p3||!p4)return null;
+  let q=[p1,p3,p2,p4];
+  const qx=(p1[0]+p2[0]+p3[0]+p4[0])/4, qy=(p1[1]+p2[1]+p3[1]+p4[1])/4;
+  q.sort((a,b)=>Math.atan2(a[1]-qy,a[0]-qx)-Math.atan2(b[1]-qy,b[0]-qx));
+  // start at the corner closest to "top-left" (-135deg)
+  let bi=0,bd=9;
+  q.forEach((p,i)=>{let a=Math.atan2(p[1]-qy,p[0]-qx)+3*Math.PI/4; a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a))); if(a<bd){bd=a;bi=i}});
+  q=q.slice(bi).concat(q.slice(0,bi));
+  const sides=q.map((p,i)=>Math.sqrt(d2(p,q[(i+1)%4])));
+  const mn=Math.min(...sides),mx=Math.max(...sides);
+  if(mn<10||mn/mx<0.45)return null;
+  let A=0; for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];A+=a[0]*b[1]-b[0]*a[1]} A=Math.abs(A)/2;
+  const fill=c.area/A; if(fill<0.4||fill>1.08)return null;
+  return q;
+}
+function homog(q){
+  const [x0,y0]=q[0],[x1,y1]=q[1],[x2,y2]=q[2],[x3,y3]=q[3];
+  const dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3;
+  let g=0,h=0; const det=dx1*dy2-dx2*dy1;
+  if(Math.abs(det)>1e-9){g=(dx3*dy2-dx2*dy3)/det;h=(dx1*dy3-dx3*dy1)/det}
+  const a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
+  return (u,v)=>{const w=g*u+h*v+1;return[(a*u+b*v+x0)/w,(d*u+e*v+y0)/w]};
+}
+function readGrid(gray,W,H,q){
+  const M=homog(q), v=[...Array(5)].map(()=>Array(5).fill(0));
+  const off=[-0.22,0,0.22];
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+    let s=0,n=0;
+    for(const du of off)for(const dv of off){
+      const [x,y]=M((c+0.5+du)/5,(r+0.5+dv)/5); const xi=x|0,yi=y|0;
+      if(xi>=0&&yi>=0&&xi<W&&yi<H){s+=gray[yi*W+xi];n++}
+    }
+    if(!n)return null; v[r][c]=s/n;
+  }
+  let blk=0; for(const [r,c,b] of FIXED) if(b)blk+=v[r][c]; blk/=12;
+  const wht=v[2][2]; if(wht-blk<22)return null;
+  const thr=(wht+blk)/2, g=v.map(row=>row.map(x=>x<thr?1:0));
+  let err=0; for(const [r,c,b] of FIXED) if(g[r][c]!==b)err++;
+  if(err>1)return null;
+  return g;
+}
+function detect(gray,W,H){
+  ensure(W,H); binarize(gray,W,H);
+  const found=[], seen=new Set();
+  for(const c of components(W,H)){
+    const q=quadOf(c,W); if(!q)continue;
+    const g=readGrid(gray,W,H,q); if(!g)continue;
+    const m=match(codeOf(g)); if(!m||seen.has(m.n))continue;
+    seen.add(m.n); found.push({n:m.n,letter:m.letter,q});
+  }
+  return found;
+}
+
+// ---------- App state & UI ----------
+const $=id=>document.getElementById(id);
+const COL={A:'#e21b3c',B:'#1368ce',C:'#d89e00',D:'#26890c'};
+const view=$('view'), vctx=view.getContext('2d');
+const work=document.createElement('canvas'), wctx=work.getContext('2d',{willReadFrequently:true});
+let gray=new Uint8Array(0);
+const answers={}; const pending={}; const lastSeen={};
+let locked=false, debug=false, running=false, stream=null, wake=null;
+
+$('grid').innerHTML=Array.from({length:NCARDS},(_,i)=>`<div class="cell" id="c${i+1}"><small>${i+1}</small><b>&nbsp;</b></div>`).join('');
+function render(){
+  const cnt={A:0,B:0,C:0,D:0}; const now=performance.now();
+  for(let n=1;n<=NCARDS;n++){
+    const el=$('c'+n), a=answers[n];
+    el.className='cell'+(a?' has':'')+(lastSeen[n]&&now-lastSeen[n]<400?' now':'');
+    el.style.background=a?COL[a]:''; el.lastChild.textContent=a||' ';
+    if(a)cnt[a]++;
+  }
+  const tot=Object.keys(answers).length;
+  $('tally').innerHTML=L.map(l=>`<div class="t" style="background:${COL[l]}"><span>${l}</span><b>${cnt[l]}</b></div>`).join('');
+  $('summary').textContent=`${tot} of ${NCARDS} cards answered`;
+}
+function record(found,instant){
+  const now=performance.now();
+  for(const f of found){
+    lastSeen[f.n]=now;
+    if(locked)continue;
+    const p=pending[f.n];
+    if(p&&p.letter===f.letter&&now-p.t<900){p.count++;p.t=now}else pending[f.n]={letter:f.letter,count:1,t:now};
+    if(instant||pending[f.n].count>=2) answers[f.n]=f.letter;
+  }
+}
+function drawOverlay(found,scale){
+  vctx.lineJoin='round';
+  for(const f of found){
+    const c=COL[f.letter]; vctx.strokeStyle=c; vctx.lineWidth=Math.max(3,4*scale);
+    vctx.beginPath(); f.q.forEach((p,i)=>i?vctx.lineTo(p[0],p[1]):vctx.moveTo(p[0],p[1])); vctx.closePath(); vctx.stroke();
+    const cx=f.q.reduce((s,p)=>s+p[0],0)/4, top=Math.min(...f.q.map(p=>p[1]));
+    const fs=Math.max(16,22*scale), txt=`${f.n} ${f.letter}`;
+    vctx.font=`800 ${fs}px -apple-system,sans-serif`; const w=vctx.measureText(txt).width+12;
+    vctx.fillStyle=c; vctx.fillRect(cx-w/2,top-fs-10,w,fs+6);
+    vctx.fillStyle='#fff'; vctx.textAlign='center'; vctx.textBaseline='middle'; vctx.fillText(txt,cx,top-fs/2-7);
+  }
+}
+function showDebug(W,H){
+  const img=vctx.createImageData(W,H);
+  for(let i=0,j=0;i<W*H;i++,j+=4){const v=bin[i]?0:255;img.data[j]=img.data[j+1]=img.data[j+2]=v;img.data[j+3]=255}
+  vctx.putImageData(img,0,0);
+}
+function processSource(src,sw,sh,instant){
+  const P=+$('res').value, W=Math.min(P,sw), H=Math.round(sh*W/sw);
+  if(work.width!==W||work.height!==H){work.width=W;work.height=H;view.width=W;view.height=H;gray=new Uint8Array(W*H)}
+  wctx.drawImage(src,0,0,W,H);
+  toGray(wctx.getImageData(0,0,W,H).data,W,H,gray);
+  const found=detect(gray,W,H);
+  if(debug)showDebug(W,H); else vctx.drawImage(work,0,0);
+  drawOverlay(found,W/1280);
+  record(found,instant);
+  $('seen').textContent=`${found.length} in view`;
+  render();
+  return found;
+}
+
+// camera loop
+let frames=0,fpsT=performance.now();
+function loop(){
+  if(!running)return;
+  const v=$('vid');
+  if(v.readyState>=2&&v.videoWidth){
+    processSource(v,v.videoWidth,v.videoHeight,false);
+    frames++; const now=performance.now();
+    if(now-fpsT>1000){$('fps').textContent=`${(frames*1000/(now-fpsT)).toFixed(1)} fps · ${work.width}×${work.height}`;frames=0;fpsT=now}
+  }
+  requestAnimationFrame(loop);
+}
+$('go').onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    const v=$('vid'); v.srcObject=stream; await v.play();
+    $('start').style.display='none'; running=true; requestAnimationFrame(loop);
+    try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+  }catch(e){
+    $('startMsg').textContent='Camera not available: '+(e.message||e.name)+'. This page must be opened over https (or localhost) and camera access allowed.';
+  }
+};
+$('photo').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const img=new Image();
+  img.onload=()=>{ $('start').style.display='none'; const found=processSource(img,img.naturalWidth,img.naturalHeight,true);
+    $('log').textContent=`Photo: ${found.length} cards read.\n`+found.slice().sort((a,b)=>a.n-b.n).map(f=>`#${f.n} → ${f.letter}`).join('  '); URL.revokeObjectURL(img.src); };
+  img.src=URL.createObjectURL(f);
+};
+$('lock').onclick=()=>{locked=!locked;$('lock').classList.toggle('on',locked);$('lock').textContent=locked?'Unlock':'Lock';$('stage').classList.toggle('locked',locked)};
+$('clear').onclick=()=>{for(const k in answers)delete answers[k];for(const k in pending)delete pending[k];render()};
+$('debug').onclick=()=>{debug=!debug;$('debug').classList.toggle('on',debug)};
+
+// self-test: draw every card in every orientation, tilted and skewed, then decode it
+$('selftest').onclick=()=>{
+  const S=420, cv=document.createElement('canvas'); cv.width=S;cv.height=S; const c=cv.getContext('2d',{willReadFrequently:true});
+  const g=new Uint8Array(S*S); let ok=0,bad=[],miss=0;
+  for(const e of TABLE){
+    c.setTransform(1,0,0,1,0,0); c.fillStyle='#e8e4dc'; c.fillRect(0,0,S,S);
+    const ang=(Math.random()-0.5)*0.9, sc=40+Math.random()*140, sk=(Math.random()-0.5)*0.25;
+    c.translate(S/2+(Math.random()-0.5)*60,S/2+(Math.random()-0.5)*60); c.rotate(ang); c.transform(1,0,sk,1-Math.abs(sk),0,0);
+    c.fillStyle='#fff'; c.fillRect(-sc*0.7,-sc*0.7,sc*1.4,sc*1.4);
+    c.fillStyle='#1a1a1a'; const cs=sc/5;
+    for(let r=0;r<5;r++)for(let k=0;k<5;k++) if(e.grid[r][k]) c.fillRect(-sc/2+k*cs-0.5,-sc/2+r*cs-0.5,cs+1,cs+1);
+    const d=c.getImageData(0,0,S,S).data;
+    for(let i=0,j=0;i<S*S;i++,j+=4) g[i]=Math.max(0,Math.min(255,((d[j]*77+d[j+1]*150+d[j+2]*29)>>8)+(Math.random()-0.5)*40));
+    const f=detect(g,S,S);
+    if(!f.length)miss++; else if(f[0].n===e.n&&f[0].letter===e.letter)ok++; else bad.push(`${e.n}${e.letter}→${f[0].n}${f[0].letter}`);
+  }
+  bufW=0; // force buffer realloc for camera size
+  $('startMsg').textContent=`Self-test: ${ok}/${TABLE.length} correct, ${miss} not found, ${bad.length} wrong${bad.length?': '+bad.join(' '):''}`;
+  $('log').textContent=$('startMsg').textContent;
+};
+
+$('log').textContent = dupes.length
+  ? `Pattern table problem: duplicate patterns ${dupes.join(', ')}`
+  : `Pattern table OK: ${TABLE.length} patterns (40 cards × 4 sides), minimum difference ${minD} cells.`;
+render();
+}
+</script>
+</body>
+</html>
