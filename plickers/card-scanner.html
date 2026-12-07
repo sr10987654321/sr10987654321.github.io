@@ -19,7 +19,9 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
 @media(max-width:820px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}}
 .stage{position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:240px;overflow:hidden}
 .stage canvas{max-width:100%;max-height:100%;display:block}
-video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+.cam video{display:block}.cam #view{display:none}
+#ov{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;pointer-events:none}
 .start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
 .start p{color:var(--mute);max-width:420px;margin:0 0 6px}
 .start h2{margin:0;font-size:24px}
@@ -59,6 +61,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
   <section class="stage" id="stage">
     <video id="vid" playsinline muted autoplay></video>
     <canvas id="view"></canvas>
+    <canvas id="ov"></canvas>
     <div class="lockbar">Answers locked</div>
     <div class="start" id="start">
       <h2>Plickers card scanner</h2>
@@ -87,8 +90,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
   </aside>
 </main>
 
-<script>
-{
+<script type="text/plain" id="core">
 // ---------- Card patterns, transcribed from PlickersCards_2up.pdf (version 1, cards 1-40) ----------
 // [card, letter printed on top in the PDF, top edge L->R, right edge T->B, bottom edge L->R, left edge T->B]
 // 1 = black. Corners and the inner ring are always black; the centre is always white.
@@ -269,107 +271,166 @@ function detect(gray,W,H){
   return found;
 }
 
-// ---------- App state & UI ----------
+</script>
+<script>
+{
+const CORE=document.getElementById('core').textContent;
+const K=new Function(CORE+'\nreturn {detect,TABLE,minD,dupes,L,NCARDS,toGray,getBin:()=>bin,resetBuf:()=>{bufW=0}};')();
+const {L,NCARDS}=K;
 const $=id=>document.getElementById(id);
 const COL={A:'#e21b3c',B:'#1368ce',C:'#d89e00',D:'#26890c'};
-const view=$('view'), vctx=view.getContext('2d');
+const stage=$('stage'), vid=$('vid'), view=$('view'), vctx=view.getContext('2d'), ov=$('ov'), octx=ov.getContext('2d');
 const work=document.createElement('canvas'), wctx=work.getContext('2d',{willReadFrequently:true});
-let gray=new Uint8Array(0);
-const answers={}; const pending={}; const lastSeen={};
-let locked=false, debug=false, running=false, stream=null, wake=null;
+const dbg=document.createElement('canvas'), dctx=dbg.getContext('2d');
+const answers={}, pending={}, lastSeen={};
+let locked=false, debug=false, running=false, wake=null;
 
+// ---------- background reader (Web Worker) ----------
+const WSRC=CORE+`
+let cv=null,cx=null,gr=null;
+onmessage=e=>{
+  const m=e.data;
+  try{
+    const W=m.W,H=m.H; let data;
+    if(m.bitmap){
+      if(!cv||cv.width!==W||cv.height!==H){cv=new OffscreenCanvas(W,H);cx=cv.getContext('2d',{willReadFrequently:true});}
+      cx.drawImage(m.bitmap,0,0,W,H); m.bitmap.close(); data=cx.getImageData(0,0,W,H).data;
+    } else data=new Uint8ClampedArray(m.buf);
+    if(!gr||gr.length!==W*H)gr=new Uint8Array(W*H);
+    toGray(data,W,H,gr);
+    const t=performance.now(), found=detect(gr,W,H), ms=performance.now()-t;
+    const b=m.debug?bin.slice(0,W*H).buffer:null;
+    postMessage({found,W,H,ms,bin:b},b?[b]:[]);
+  }catch(err){ postMessage({error:String(err)}); }
+};`;
+let worker=null, bitmapOK=typeof OffscreenCanvas!=='undefined'&&typeof createImageBitmap==='function';
+try{ worker=new Worker(URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}))); }catch(e){ worker=null; }
+if(worker){
+  worker.onmessage=e=>{ if(e.data.error){ if(bitmapOK){bitmapOK=false;busy=false;return} worker=null; busy=false; return } onResult(e.data); };
+  worker.onerror=()=>{ worker=null; busy=false; };
+}
+
+// ---------- answers panel ----------
 $('grid').innerHTML=Array.from({length:NCARDS},(_,i)=>`<div class="cell" id="c${i+1}"><small>${i+1}</small><b>&nbsp;</b></div>`).join('');
 function render(){
-  const cnt={A:0,B:0,C:0,D:0}; const now=performance.now();
+  const cnt={A:0,B:0,C:0,D:0}, now=performance.now();
   for(let n=1;n<=NCARDS;n++){
     const el=$('c'+n), a=answers[n];
     el.className='cell'+(a?' has':'')+(lastSeen[n]&&now-lastSeen[n]<400?' now':'');
     el.style.background=a?COL[a]:''; el.lastChild.textContent=a||' ';
     if(a)cnt[a]++;
   }
-  const tot=Object.keys(answers).length;
   $('tally').innerHTML=L.map(l=>`<div class="t" style="background:${COL[l]}"><span>${l}</span><b>${cnt[l]}</b></div>`).join('');
-  $('summary').textContent=`${tot} of ${NCARDS} cards answered`;
+  $('summary').textContent=`${Object.keys(answers).length} of ${NCARDS} cards answered`;
 }
 function record(found,instant){
   const now=performance.now();
   for(const f of found){
-    lastSeen[f.n]=now;
-    if(locked)continue;
+    lastSeen[f.n]=now; if(locked)continue;
     const p=pending[f.n];
     if(p&&p.letter===f.letter&&now-p.t<900){p.count++;p.t=now}else pending[f.n]={letter:f.letter,count:1,t:now};
     if(instant||pending[f.n].count>=2) answers[f.n]=f.letter;
   }
 }
-function drawOverlay(found,scale){
-  vctx.lineJoin='round';
-  for(const f of found){
-    const c=COL[f.letter]; vctx.strokeStyle=c; vctx.lineWidth=Math.max(3,4*scale);
-    vctx.beginPath(); f.q.forEach((p,i)=>i?vctx.lineTo(p[0],p[1]):vctx.moveTo(p[0],p[1])); vctx.closePath(); vctx.stroke();
-    const cx=f.q.reduce((s,p)=>s+p[0],0)/4, top=Math.min(...f.q.map(p=>p[1]));
-    const fs=Math.max(16,22*scale), txt=`${f.n} ${f.letter}`;
-    vctx.font=`800 ${fs}px -apple-system,sans-serif`; const w=vctx.measureText(txt).width+12;
-    vctx.fillStyle=c; vctx.fillRect(cx-w/2,top-fs-10,w,fs+6);
-    vctx.fillStyle='#fff'; vctx.textAlign='center'; vctx.textBaseline='middle'; vctx.fillText(txt,cx,top-fs/2-7);
-  }
+
+// ---------- drawing ----------
+function label(ctx,f,map,fs,lw){
+  const pts=f.q.map(map), c=COL[f.letter];
+  ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.lineJoin='round';
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.stroke();
+  const cx=pts.reduce((s,p)=>s+p[0],0)/4, top=Math.min(...pts.map(p=>p[1])), txt=`${f.n} ${f.letter}`;
+  ctx.font=`800 ${fs}px -apple-system,sans-serif`; const w=ctx.measureText(txt).width+12;
+  ctx.fillStyle=c; ctx.fillRect(cx-w/2,top-fs-10,w,fs+6);
+  ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,cx,top-fs/2-7);
 }
-function showDebug(W,H){
-  const img=vctx.createImageData(W,H);
-  for(let i=0,j=0;i<W*H;i++,j+=4){const v=bin[i]?0:255;img.data[j]=img.data[j+1]=img.data[j+2]=v;img.data[j+3]=255}
-  vctx.putImageData(img,0,0);
-}
-function processSource(src,sw,sh,instant){
-  const P=+$('res').value, W=Math.min(P,sw), H=Math.round(sh*W/sw);
-  if(work.width!==W||work.height!==H){work.width=W;work.height=H;view.width=W;view.height=H;gray=new Uint8Array(W*H)}
-  wctx.drawImage(src,0,0,W,H);
-  toGray(wctx.getImageData(0,0,W,H).data,W,H,gray);
-  const found=detect(gray,W,H);
-  if(debug)showDebug(W,H); else vctx.drawImage(work,0,0);
-  drawOverlay(found,W/1280);
-  record(found,instant);
-  $('seen').textContent=`${found.length} in view`;
-  render();
-  return found;
+let last={found:[],W:1,H:1,t:0}, hasDbg=false;
+function drawOv(){
+  const r=stage.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  const cw=Math.round(r.width*dpr), ch=Math.round(r.height*dpr);
+  if(ov.width!==cw||ov.height!==ch){ov.width=cw;ov.height=ch}
+  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,r.width,r.height);
+  const vw=vid.videoWidth, vh=vid.videoHeight; if(!vw||!running)return;
+  const s=Math.min(r.width/vw,r.height/vh), ox=(r.width-vw*s)/2, oy=(r.height-vh*s)/2, k=s*vw/last.W;
+  if(debug&&hasDbg){ octx.globalAlpha=.9; octx.drawImage(dbg,ox,oy,vw*s,vh*s); octx.globalAlpha=1; }
+  if(performance.now()-last.t>900)return;
+  for(const f of last.found) label(octx,f,p=>[p[0]*k+ox,p[1]*k+oy],17,3);
 }
 
-// camera loop
-let frames=0,fpsT=performance.now();
+// ---------- camera loop: video plays natively, frames go to the reader whenever it's free ----------
+let busy=false, reads=0, msSum=0, statT=performance.now();
+async function sendFrame(){
+  busy=true;
+  const P=+$('res').value, vw=vid.videoWidth, vh=vid.videoHeight, W=Math.min(P,vw), H=Math.round(vh*W/vw);
+  try{
+    if(worker&&bitmapOK){
+      const bm=await createImageBitmap(vid); worker.postMessage({bitmap:bm,W,H,debug},[bm]);
+    }else{
+      if(work.width!==W||work.height!==H){work.width=W;work.height=H}
+      wctx.drawImage(vid,0,0,W,H); const img=wctx.getImageData(0,0,W,H);
+      if(worker) worker.postMessage({buf:img.data.buffer,W,H,debug},[img.data.buffer]);
+      else{ const g=new Uint8Array(W*H); K.toGray(img.data,W,H,g); const t=performance.now(); const found=K.detect(g,W,H);
+        onResult({found,W,H,ms:performance.now()-t,bin:debug?K.getBin().slice(0,W*H).buffer:null}); }
+    }
+  }catch(e){ bitmapOK=false; busy=false; }
+}
+function onResult(res){
+  busy=false; res.t=performance.now(); last=res;
+  if(res.bin){
+    const b=new Uint8Array(res.bin); if(dbg.width!==res.W||dbg.height!==res.H){dbg.width=res.W;dbg.height=res.H}
+    const img=dctx.createImageData(res.W,res.H);
+    for(let i=0,j=0;i<b.length;i++,j+=4){const v=b[i]?0:255;img.data[j]=img.data[j+1]=img.data[j+2]=v;img.data[j+3]=255}
+    dctx.putImageData(img,0,0); hasDbg=true;
+  }
+  record(res.found,false); render();
+  $('seen').textContent=`${res.found.length} in view`;
+  reads++; msSum+=res.ms; const now=performance.now();
+  if(now-statT>1000){ $('fps').textContent=`${(reads*1000/(now-statT)).toFixed(1)} reads/s · ${Math.round(msSum/reads)} ms · ${res.W}×${res.H}${worker?'':' · main thread'}`; reads=0; msSum=0; statT=now; }
+}
 function loop(){
   if(!running)return;
-  const v=$('vid');
-  if(v.readyState>=2&&v.videoWidth){
-    processSource(v,v.videoWidth,v.videoHeight,false);
-    frames++; const now=performance.now();
-    if(now-fpsT>1000){$('fps').textContent=`${(frames*1000/(now-fpsT)).toFixed(1)} fps · ${work.width}×${work.height}`;frames=0;fpsT=now}
-  }
-  requestAnimationFrame(loop);
+  if(!busy&&vid.readyState>=2&&vid.videoWidth) sendFrame();
+  drawOv(); requestAnimationFrame(loop);
 }
 $('go').onclick=async()=>{
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
-    const v=$('vid'); v.srcObject=stream; await v.play();
-    $('start').style.display='none'; running=true; requestAnimationFrame(loop);
+    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
+    vid.srcObject=stream; await vid.play();
+    $('start').style.display='none'; stage.classList.add('cam'); running=true; requestAnimationFrame(loop);
     try{wake=await navigator.wakeLock.request('screen')}catch(e){}
   }catch(e){
-    $('startMsg').textContent='Camera not available: '+(e.message||e.name)+'. This page must be opened over https (or localhost) and camera access allowed.';
+    $('startMsg').textContent='Camera not available: '+(e.message||e.name)+'. Open this page over https and allow camera access.';
   }
 };
+document.addEventListener('visibilitychange',async()=>{ if(running&&document.visibilityState==='visible'){ try{wake=await navigator.wakeLock.request('screen')}catch(e){} } });
+
+// ---------- photo test (main thread) ----------
 $('photo').onchange=e=>{
   const f=e.target.files[0]; if(!f)return;
   const img=new Image();
-  img.onload=()=>{ $('start').style.display='none'; const found=processSource(img,img.naturalWidth,img.naturalHeight,true);
-    $('log').textContent=`Photo: ${found.length} cards read.\n`+found.slice().sort((a,b)=>a.n-b.n).map(f=>`#${f.n} → ${f.letter}`).join('  '); URL.revokeObjectURL(img.src); };
+  img.onload=()=>{
+    $('start').style.display='none';
+    const P=+$('res').value, W=Math.min(P,img.naturalWidth), H=Math.round(img.naturalHeight*W/img.naturalWidth);
+    work.width=W;work.height=H;view.width=W;view.height=H; wctx.drawImage(img,0,0,W,H);
+    const g=new Uint8Array(W*H); K.toGray(wctx.getImageData(0,0,W,H).data,W,H,g);
+    const found=K.detect(g,W,H);
+    if(debug){const b=K.getBin(),im=vctx.createImageData(W,H);for(let i=0,j=0;i<W*H;i++,j+=4){const v=b[i]?0:255;im.data[j]=im.data[j+1]=im.data[j+2]=v;im.data[j+3]=255}vctx.putImageData(im,0,0)}
+    else vctx.drawImage(work,0,0);
+    const sc=Math.max(1,W/1280); for(const f of found) label(vctx,f,p=>p,Math.round(22*sc),Math.round(4*sc));
+    record(found,true); render(); $('seen').textContent=`${found.length} in view`;
+    $('log').textContent=`Photo: ${found.length} cards read.\n`+found.slice().sort((a,b)=>a.n-b.n).map(f=>`#${f.n} → ${f.letter}`).join('  ');
+    URL.revokeObjectURL(img.src); e.target.value='';
+  };
   img.src=URL.createObjectURL(f);
 };
-$('lock').onclick=()=>{locked=!locked;$('lock').classList.toggle('on',locked);$('lock').textContent=locked?'Unlock':'Lock';$('stage').classList.toggle('locked',locked)};
+$('lock').onclick=()=>{locked=!locked;$('lock').classList.toggle('on',locked);$('lock').textContent=locked?'Unlock':'Lock';stage.classList.toggle('locked',locked)};
 $('clear').onclick=()=>{for(const k in answers)delete answers[k];for(const k in pending)delete pending[k];render()};
-$('debug').onclick=()=>{debug=!debug;$('debug').classList.toggle('on',debug)};
+$('debug').onclick=()=>{debug=!debug;hasDbg=false;$('debug').classList.toggle('on',debug)};
 
-// self-test: draw every card in every orientation, tilted and skewed, then decode it
+// ---------- self-test: every card on every side, tilted, skewed, noisy ----------
 $('selftest').onclick=()=>{
   const S=420, cv=document.createElement('canvas'); cv.width=S;cv.height=S; const c=cv.getContext('2d',{willReadFrequently:true});
   const g=new Uint8Array(S*S); let ok=0,bad=[],miss=0;
-  for(const e of TABLE){
+  for(const e of K.TABLE){
     c.setTransform(1,0,0,1,0,0); c.fillStyle='#e8e4dc'; c.fillRect(0,0,S,S);
     const ang=(Math.random()-0.5)*0.9, sc=40+Math.random()*140, sk=(Math.random()-0.5)*0.25;
     c.translate(S/2+(Math.random()-0.5)*60,S/2+(Math.random()-0.5)*60); c.rotate(ang); c.transform(1,0,sk,1-Math.abs(sk),0,0);
@@ -378,19 +439,20 @@ $('selftest').onclick=()=>{
     for(let r=0;r<5;r++)for(let k=0;k<5;k++) if(e.grid[r][k]) c.fillRect(-sc/2+k*cs-0.5,-sc/2+r*cs-0.5,cs+1,cs+1);
     const d=c.getImageData(0,0,S,S).data;
     for(let i=0,j=0;i<S*S;i++,j+=4) g[i]=Math.max(0,Math.min(255,((d[j]*77+d[j+1]*150+d[j+2]*29)>>8)+(Math.random()-0.5)*40));
-    const f=detect(g,S,S);
+    const f=K.detect(g,S,S);
     if(!f.length)miss++; else if(f[0].n===e.n&&f[0].letter===e.letter)ok++; else bad.push(`${e.n}${e.letter}→${f[0].n}${f[0].letter}`);
   }
-  bufW=0; // force buffer realloc for camera size
-  $('startMsg').textContent=`Self-test: ${ok}/${TABLE.length} correct, ${miss} not found, ${bad.length} wrong${bad.length?': '+bad.join(' '):''}`;
-  $('log').textContent=$('startMsg').textContent;
+  K.resetBuf();
+  const msg=`Self-test: ${ok}/${K.TABLE.length} correct, ${miss} not found, ${bad.length} wrong${bad.length?': '+bad.join(' '):''}`;
+  $('startMsg').textContent=msg; $('log').textContent=msg;
 };
 
-$('log').textContent = dupes.length
-  ? `Pattern table problem: duplicate patterns ${dupes.join(', ')}`
-  : `Pattern table OK: ${TABLE.length} patterns (40 cards × 4 sides), minimum difference ${minD} cells.`;
+$('log').textContent=K.dupes.length
+  ? `Pattern table problem: duplicate patterns ${K.dupes.join(', ')}`
+  : `Pattern table OK: ${K.TABLE.length} patterns (40 cards × 4 sides). Background reader: ${worker?'on':'off'}.`;
 render();
 }
+
 </script>
 </body>
 </html>
