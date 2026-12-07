@@ -4,91 +4,204 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Card Scanner Test</title>
+<title>Card Quiz</title>
 <style>
-:root{--bg:#0e1411;--panel:#17201b;--line:#26332c;--ink:#eef3ef;--mute:#8fa198;--hi:#ffd23f;--green:#1f8a4c;
---A:#e21b3c;--B:#1368ce;--C:#d89e00;--D:#26890c}
+:root{--bg:#0c3324;--bg2:#124631;--panel:#0f2a1f;--line:#2a5a45;--ink:#f3f7f2;--mute:#a9c4b6;--hi:#ffd23f;
+--A:#e21b3c;--B:#1368ce;--C:#d89e00;--D:#26890c;--ok:#2fbf71;--bad:#e5484d}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
-header h1{font-size:17px;margin:0;font-weight:700;flex:1}
-header h1 span{color:var(--hi)}
-.stat{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
-@media(max-width:820px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}}
-.stage{position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:240px;overflow:hidden}
-.stage canvas{max-width:100%;max-height:100%;display:block}
-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
-.cam video{display:block}.cam #view{display:none}
-#ov{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;pointer-events:none}
-.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
-.start p{color:var(--mute);max-width:420px;margin:0 0 6px}
-.start h2{margin:0;font-size:24px}
-button,.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px/1 inherit;font-family:inherit;padding:12px 16px;border-radius:10px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-button.primary{background:var(--hi);color:#1a1400;border-color:var(--hi);font-size:17px;padding:14px 26px}
-button.on{background:var(--green);border-color:var(--green)}
-button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
-.btn input{display:none}
-aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto}
-@media(max-width:820px){aside{border-left:0;border-top:1px solid var(--line);max-height:46vh}}
-.controls{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
-.controls select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
-.tally{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px 12px}
-.t{border-radius:10px;padding:8px 10px;color:#fff;display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
-.t b{font-size:22px}
-.summary{padding:0 12px 8px;color:var(--mute);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding:0 12px 12px}
-.cell{aspect-ratio:1;border-radius:8px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;transition:transform .15s}
-.cell small{font-size:11px;color:var(--mute);line-height:1}
-.cell b{font-size:17px;line-height:1.1}
-.cell.has{color:#fff;border-color:transparent}
-.cell.has small{color:rgba(255,255,255,.8)}
-.cell.now{transform:scale(1.08);box-shadow:0 0 0 2px #fff}
-.log{padding:0 12px 14px;font-size:13px;color:var(--mute);white-space:pre-wrap}
-.lockbar{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--hi);color:#1a1400;font-weight:800;padding:6px 14px;border-radius:99px}
-.locked .lockbar{display:block}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+.view{position:fixed;inset:0;display:none;flex-direction:column;padding:inherit}
+.view.on{display:flex}
+button{appearance:none;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:700 16px/1 inherit;font-family:inherit;padding:12px 18px;border-radius:12px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.pri{background:var(--hi);border-color:var(--hi);color:#211a00}
+button.on{background:var(--ok);border-color:var(--ok);color:#06210f}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+input,select,textarea{font:16px/1.4 inherit;font-family:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;min-height:220px;resize:vertical}
+label.f{display:block;font-weight:700;margin:14px 0 6px}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.status{font-size:14px;color:var(--mute);white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#777;margin-right:6px;vertical-align:middle}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* home */
+#home{align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#home h1{font-size:clamp(34px,6vw,64px);margin:0;letter-spacing:-.02em}
+#home h1 span{color:var(--hi)}
+#home p{color:var(--mute);margin:0 0 10px;max-width:520px}
+.roles{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.roles button{flex-direction:column;width:250px;padding:26px 18px;font-size:22px;gap:6px}
+.roles button small{font-weight:500;font-size:14px;color:var(--mute)}
+.roles button.pri small{color:#4a3d00}
 </style>
 </head>
 <body>
-<header>
-  <h1>Card Scanner <span>test</span></h1>
-  <div class="stat" id="fps">–</div>
-  <div class="stat" id="seen"></div>
-</header>
-<main>
-  <section class="stage" id="stage">
-    <video id="vid" playsinline muted autoplay></video>
-    <canvas id="view"></canvas>
-    <canvas id="ov"></canvas>
-    <div class="lockbar">Answers locked</div>
-    <div class="start" id="start">
-      <h2>Plickers card scanner</h2>
-      <p>Point the camera at the class. Each card is read for its number and which letter is on top.</p>
-      <button class="primary" id="go">Start camera</button>
-      <label class="btn">Test with a photo<input type="file" id="photo" accept="image/*"></label>
-      <button id="selftest">Run self-test</button>
-      <p id="startMsg"></p>
+
+<!-- HOME -->
+<section class="view" id="home">
+  <h1>Card <span>Quiz</span></h1>
+  <p>Questions on the projector, Plickers cards in the air, and a phone or iPad to scan them.</p>
+  <div class="roles">
+    <button class="pri" id="goPresent">Present<small>On the projector computer</small></button>
+    <button id="goScan">Scan<small>On the phone or iPad</small></button>
+  </div>
+</section>
+
+<!-- PRESENTER -->
+<style>
+#present{background:var(--bg)}
+.pbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(0,0,0,.18)}
+.pbar .title{font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar .code{font-weight:900;letter-spacing:.12em;color:var(--hi);font-size:18px}
+.pmain{flex:1;display:flex;min-height:0;position:relative}
+.screen{flex:1;display:flex;flex-direction:column;padding:clamp(16px,3vw,40px);min-height:0;overflow:auto}
+.pfoot{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;align-items:center;background:rgba(0,0,0,.18)}
+.pfoot .sp{flex:1}
+/* lobby */
+.lobby{margin:auto;text-align:center;max-width:900px}
+.lobby h2{font-size:clamp(30px,4.5vw,56px);margin:0 0 6px;line-height:1.05}
+.lobby .meta{color:var(--mute);font-size:18px}
+.joinbox{margin:28px auto;display:inline-flex;gap:28px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 30px;text-align:left}
+.joinbox .big{font-size:clamp(48px,8vw,96px);font-weight:900;letter-spacing:.14em;color:var(--hi);line-height:1}
+.joinbox p{margin:4px 0;color:var(--mute)}
+/* question */
+.qhead{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-weight:700;font-size:18px}
+.qtext{font-size:clamp(28px,4.2vw,58px);font-weight:800;line-height:1.12;margin:18px 0 22px;text-wrap:balance}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:auto}
+.opt{position:relative;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:16px;color:#fff;font-size:clamp(20px,2.4vw,32px);font-weight:800;min-height:clamp(70px,11vh,120px);overflow:hidden;transition:opacity .3s}
+.opt .ltr{flex:none;width:1.8em;height:1.8em;border-radius:10px;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
+.opt .txt{position:relative;z-index:1;flex:1}
+.opt .bar{position:absolute;inset:auto 0 0 0;height:0;background:rgba(0,0,0,.22);transition:height .6s}
+.opt .cnt{position:relative;z-index:1;font-size:1.3em;display:none}
+.reveal .opt .cnt{display:block}
+.reveal .opt.no{opacity:.35}
+.opt.yes{box-shadow:0 0 0 5px #fff inset}
+.opt .tick{display:none;position:relative;z-index:1}
+.reveal .opt.yes .tick{display:block}
+.answered{display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+.answered .n{font-size:clamp(28px,3.4vw,44px);font-weight:900}
+.answered .lbl{color:var(--mute);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--mute);font-size:14px;font-weight:700}
+.chip.in{background:var(--hi);color:#211a00}
+.chip.r{background:var(--ok);color:#06210f}.chip.w{background:var(--bad);color:#fff}
+.timer{font-size:clamp(28px,3.4vw,44px);font-weight:900;color:var(--hi);font-variant-numeric:tabular-nums}
+.pct{font-size:clamp(22px,2.6vw,34px);font-weight:900}
+/* results */
+.results h2{font-size:clamp(28px,4vw,48px);margin:0 0 4px}
+.results .meta{color:var(--mute);margin-bottom:16px}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:var(--panel);position:sticky;top:0}
+td.l,th.l{text-align:left}
+td.y{color:var(--ok);font-weight:900}td.x{color:var(--bad);font-weight:900}td.m{color:var(--mute)}
+/* local scanner panel */
+.lscan{width:min(46vw,620px);display:none;flex-direction:column;background:#000;border-left:1px solid var(--line)}
+.lscan.on{display:flex}
+.lscan .stage{flex:1}
+/* setup drawer */
+.drawer{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;justify-content:flex-end;z-index:5}
+.drawer.on{display:flex}
+.drawer .in{width:min(640px,100%);background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:18px 22px 40px}
+.drawer h2{margin:0 0 4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.tabs button{min-height:40px;padding:8px 14px}
+.tabs button.cur{background:var(--hi);color:#211a00;border-color:var(--hi)}
+.tab{display:none}.tab.cur{display:block}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.check{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700}
+.check input{width:24px;height:24px;min-height:0}
+</style>
+<section class="view" id="present">
+  <div class="pbar">
+    <div class="title" id="pTitle">Card Quiz</div>
+    <div class="status" id="pLink"><span class="dot"></span>Not linked</div>
+    <div class="code" id="pCode"></div>
+  </div>
+  <div class="pmain">
+    <div class="screen" id="pScreen"></div>
+    <div class="lscan" id="lscan"><div class="stage" id="lstage"></div></div>
+    <div class="drawer" id="drawer"><div class="in">
+      <div class="row"><h2>Set up</h2><div style="flex:none"><button id="closeSetup">Done</button></div></div>
+      <div class="tabs" id="tabs">
+        <button data-t="tQuiz" class="cur">Quiz</button><button data-t="tClass">Class</button><button data-t="tSession">Session</button><button data-t="tLink">Phone link</button>
+      </div>
+      <div class="tab cur" id="tQuiz">
+        <label class="f" for="quizText">Questions</label>
+        <textarea id="quizText" spellcheck="false"></textarea>
+        <p class="hint">Start each question with <b>?</b>, then one line per answer (A to D). Put <b>*</b> in front of the correct answer. Leave out the * for a poll. First line can be <b>Title: …</b></p>
+        <p class="hint" id="quizCheck"></p>
+      </div>
+      <div class="tab" id="tClass">
+        <label class="f" for="rosterText">Card numbers and names</label>
+        <textarea id="rosterText" spellcheck="false" placeholder="1 Ava&#10;2 Ben&#10;3 Chloe"></textarea>
+        <p class="hint">One student per line: card number, then name. Leave a card out if no one has it.</p>
+        <p class="hint" id="rosterCheck"></p>
+      </div>
+      <div class="tab" id="tSession">
+        <label class="f" for="subject">Subject</label>
+        <select id="subject"><option>Reading</option><option>Writing</option><option>Spelling</option><option>Maths</option><option>Science</option><option>HASS</option><option>Health</option><option>Fun quiz</option><option>Other</option></select>
+        <label class="check"><input type="checkbox" id="evidence" checked> Counts as evidence</label>
+        <p class="hint">Fun quizzes are switched off by default. This is saved with each session ready for student records later.</p>
+        <label class="f" for="timer">Timer per question</label>
+        <select id="timer"><option value="0">Off</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select>
+        <p class="hint">When the timer runs out, the answer is revealed automatically.</p>
+      </div>
+      <div class="tab" id="tLink">
+        <label class="f" for="backend">Relay web app URL</label>
+        <input id="backend" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        <p class="hint">Paste the Apps Script web app URL once. It's saved on this device. The scanner phone needs it too (or put it in the file so nobody has to type it).</p>
+        <div class="row" style="margin-top:12px"><div style="flex:none"><button id="testLink">Test connection</button></div><div class="status" id="testMsg"></div></div>
+        <p class="hint">No relay? Use <b>Scan here</b> on the presenter instead and mirror the iPad to the projector.</p>
+      </div>
+    </div></div>
+  </div>
+  <div class="pfoot" id="pFoot"></div>
+</section>
+
+<!-- SCANNER -->
+<style>
+#scan{background:#000}
+.sbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0b1a13}
+.sbar .q{flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{position:relative;flex:1;background:#000;overflow:hidden;min-height:200px}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage .msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);padding:14px 20px;border-radius:14px;font-weight:800;text-align:center;display:none}
+.stage.paused .msg{display:block}
+.sfoot{background:#0b1a13;padding:10px 14px 14px}
+.sstats{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.sstats .n{font-size:30px;font-weight:900}
+.sstats .t{display:flex;gap:6px;margin-left:auto}
+.sstats .t span{padding:4px 9px;border-radius:8px;font-weight:800;color:#fff;font-size:14px}
+.sbtns{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.join{margin:auto;width:min(420px,100%);padding:24px;text-align:center}
+.join h2{margin:0 0 8px;font-size:28px}
+.join input{text-align:center;font-size:34px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;margin:10px 0}
+</style>
+<section class="view" id="scan">
+  <div class="join" id="sJoin">
+    <h2>Join a quiz</h2>
+    <p class="hint">Type the code shown on the projector.</p>
+    <input id="sCode" maxlength="6" autocomplete="off" autocapitalize="characters" inputmode="text">
+    <details style="text-align:left;margin:6px 0 14px"><summary class="hint">Relay URL</summary><input id="sBackend" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" style="font-size:14px"></details>
+    <button class="pri" id="sJoinBtn" style="width:100%">Join and start camera</button>
+    <p class="hint" id="sJoinMsg"></p>
+  </div>
+  <div id="sLive" style="display:none;flex:1;flex-direction:column;min-height:0">
+    <div class="sbar"><div class="q" id="sQ">Waiting…</div><div class="status" id="sLink"><span class="dot"></span></div></div>
+    <div class="stage" id="sStage"></div>
+    <div class="sfoot">
+      <div class="sstats"><div class="n" id="sN">0</div><div class="hint" id="sOf">answered</div><div class="t" id="sT"></div></div>
+      <div class="sbtns"><button id="sPrev">Back</button><button class="pri" id="sMain">Reveal</button><button id="sNext">Next</button></div>
     </div>
-  </section>
-  <aside>
-    <div class="controls">
-      <button id="lock">Lock</button>
-      <button id="clear">Clear</button>
-      <button id="debug">Debug view</button>
-      <select id="res" aria-label="Processing resolution">
-        <option value="960">960 px (fast)</option>
-        <option value="1280" selected>1280 px</option>
-        <option value="1920">1920 px (long range)</option>
-      </select>
-    </div>
-    <div class="tally" id="tally"></div>
-    <div class="summary" id="summary"></div>
-    <div class="grid" id="grid"></div>
-    <div class="log" id="log"></div>
-  </aside>
-</main>
+  </div>
+</section>
 
 <script type="text/plain" id="core">
 // ---------- Card patterns, transcribed from PlickersCards_2up.pdf (version 1, cards 1-40) ----------
@@ -274,183 +387,445 @@ function detect(gray,W,H){
 </script>
 <script>
 {
-const CORE=document.getElementById('core').textContent;
-const K=new Function(CORE+'\nreturn {detect,TABLE,minD,dupes,L,NCARDS,toGray,getBin:()=>bin,resetBuf:()=>{bufW=0}};')();
-const {L,NCARDS}=K;
-const $=id=>document.getElementById(id);
-const COL={A:'#e21b3c',B:'#1368ce',C:'#d89e00',D:'#26890c'};
-const stage=$('stage'), vid=$('vid'), view=$('view'), vctx=view.getContext('2d'), ov=$('ov'), octx=ov.getContext('2d');
-const work=document.createElement('canvas'), wctx=work.getContext('2d',{willReadFrequently:true});
-const dbg=document.createElement('canvas'), dctx=dbg.getContext('2d');
-const answers={}, pending={}, lastSeen={};
-let locked=false, debug=false, running=false, wake=null;
+// ============ settings ============
+// Paste your Apps Script web app URL here before uploading, so no device has to type it:
+const BACKEND_DEFAULT = 'https://script.google.com/macros/s/AKfycbzTeBjWATv6Nk8R49YyPsDb0-rHfzywmHutscH39-Sjf6xLdioxc7Jc0C-84xUlB-TitQ/exec';
 
-// ---------- background reader (Web Worker) ----------
-const WSRC=CORE+`
+const CORE = document.getElementById('core').textContent;
+const K = new Function(CORE + '\nreturn {detect,TABLE,L,NCARDS,toGray};')();
+const {L} = K;
+const COL = {A:'#e21b3c',B:'#1368ce',C:'#d89e00',D:'#26890c'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('cq_'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('cq_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const backendUrl = () => { const u = (store.get('backend','') || BACKEND_DEFAULT || '').trim(); return /^https:\/\//.test(u) ? u : ''; };
+async function api(body){
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try{ const r = await fetch(backendUrl(), {method:'POST', body:JSON.stringify(body), signal:ctl.signal}); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ============ camera scanner module (shared by phone and presenter) ============
+const WSRC = CORE + `
 let cv=null,cx=null,gr=null;
-onmessage=e=>{
-  const m=e.data;
-  try{
-    const W=m.W,H=m.H; let data;
-    if(m.bitmap){
-      if(!cv||cv.width!==W||cv.height!==H){cv=new OffscreenCanvas(W,H);cx=cv.getContext('2d',{willReadFrequently:true});}
-      cx.drawImage(m.bitmap,0,0,W,H); m.bitmap.close(); data=cx.getImageData(0,0,W,H).data;
-    } else data=new Uint8ClampedArray(m.buf);
-    if(!gr||gr.length!==W*H)gr=new Uint8Array(W*H);
-    toGray(data,W,H,gr);
-    const t=performance.now(), found=detect(gr,W,H), ms=performance.now()-t;
-    const b=m.debug?bin.slice(0,W*H).buffer:null;
-    postMessage({found,W,H,ms,bin:b},b?[b]:[]);
-  }catch(err){ postMessage({error:String(err)}); }
-};`;
-let worker=null, bitmapOK=typeof OffscreenCanvas!=='undefined'&&typeof createImageBitmap==='function';
-try{ worker=new Worker(URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}))); }catch(e){ worker=null; }
-if(worker){
-  worker.onmessage=e=>{ if(e.data.error){ if(bitmapOK){bitmapOK=false;busy=false;return} worker=null; busy=false; return } onResult(e.data); };
-  worker.onerror=()=>{ worker=null; busy=false; };
-}
+onmessage=e=>{const m=e.data;try{const W=m.W,H=m.H;let data;
+ if(m.bitmap){if(!cv||cv.width!==W||cv.height!==H){cv=new OffscreenCanvas(W,H);cx=cv.getContext('2d',{willReadFrequently:true});}
+  cx.drawImage(m.bitmap,0,0,W,H);m.bitmap.close();data=cx.getImageData(0,0,W,H).data;}
+ else data=new Uint8ClampedArray(m.buf);
+ if(!gr||gr.length!==W*H)gr=new Uint8Array(W*H);toGray(data,W,H,gr);
+ postMessage({found:detect(gr,W,H),W,H});}catch(err){postMessage({error:String(err)});}};`;
 
-// ---------- answers panel ----------
-$('grid').innerHTML=Array.from({length:NCARDS},(_,i)=>`<div class="cell" id="c${i+1}"><small>${i+1}</small><b>&nbsp;</b></div>`).join('');
-function render(){
-  const cnt={A:0,B:0,C:0,D:0}, now=performance.now();
-  for(let n=1;n<=NCARDS;n++){
-    const el=$('c'+n), a=answers[n];
-    el.className='cell'+(a?' has':'')+(lastSeen[n]&&now-lastSeen[n]<400?' now':'');
-    el.style.background=a?COL[a]:''; el.lastChild.textContent=a||' ';
-    if(a)cnt[a]++;
+function Scanner(stageEl, onAnswer, labelFor){
+  stageEl.innerHTML = '<video playsinline muted autoplay></video><canvas></canvas><div class="msg"></div>';
+  const vid = stageEl.querySelector('video'), ov = stageEl.querySelector('canvas'), octx = ov.getContext('2d'), msg = stageEl.querySelector('.msg');
+  const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently:true});
+  let worker = null, bitmapOK = typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function';
+  let busy = false, running = false, paused = false, stream = null, last = {found:[], W:1, t:0}, res = 1280;
+  const pending = {};
+  try{ worker = new Worker(URL.createObjectURL(new Blob([WSRC], {type:'text/javascript'}))); }catch(e){}
+  if(worker){
+    worker.onmessage = e => { if(e.data.error){ if(bitmapOK){ bitmapOK = false; busy = false; return; } worker = null; busy = false; return; } done(e.data); };
+    worker.onerror = () => { worker = null; busy = false; };
   }
-  $('tally').innerHTML=L.map(l=>`<div class="t" style="background:${COL[l]}"><span>${l}</span><b>${cnt[l]}</b></div>`).join('');
-  $('summary').textContent=`${Object.keys(answers).length} of ${NCARDS} cards answered`;
-}
-function record(found,instant){
-  const now=performance.now();
-  for(const f of found){
-    lastSeen[f.n]=now; if(locked)continue;
-    const p=pending[f.n];
-    if(p&&p.letter===f.letter&&now-p.t<900){p.count++;p.t=now}else pending[f.n]={letter:f.letter,count:1,t:now};
-    if(instant||pending[f.n].count>=2) answers[f.n]=f.letter;
-  }
-}
-
-// ---------- drawing ----------
-function label(ctx,f,map,fs,lw){
-  const pts=f.q.map(map), c=COL[f.letter];
-  ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.lineJoin='round';
-  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.stroke();
-  const cx=pts.reduce((s,p)=>s+p[0],0)/4, top=Math.min(...pts.map(p=>p[1])), txt=`${f.n} ${f.letter}`;
-  ctx.font=`800 ${fs}px -apple-system,sans-serif`; const w=ctx.measureText(txt).width+12;
-  ctx.fillStyle=c; ctx.fillRect(cx-w/2,top-fs-10,w,fs+6);
-  ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,cx,top-fs/2-7);
-}
-let last={found:[],W:1,H:1,t:0}, hasDbg=false;
-function drawOv(){
-  const r=stage.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
-  const cw=Math.round(r.width*dpr), ch=Math.round(r.height*dpr);
-  if(ov.width!==cw||ov.height!==ch){ov.width=cw;ov.height=ch}
-  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,r.width,r.height);
-  const vw=vid.videoWidth, vh=vid.videoHeight; if(!vw||!running)return;
-  const s=Math.min(r.width/vw,r.height/vh), ox=(r.width-vw*s)/2, oy=(r.height-vh*s)/2, k=s*vw/last.W;
-  if(debug&&hasDbg){ octx.globalAlpha=.9; octx.drawImage(dbg,ox,oy,vw*s,vh*s); octx.globalAlpha=1; }
-  if(performance.now()-last.t>900)return;
-  for(const f of last.found) label(octx,f,p=>[p[0]*k+ox,p[1]*k+oy],17,3);
-}
-
-// ---------- camera loop: video plays natively, frames go to the reader whenever it's free ----------
-let busy=false, reads=0, msSum=0, statT=performance.now();
-async function sendFrame(){
-  busy=true;
-  const P=+$('res').value, vw=vid.videoWidth, vh=vid.videoHeight, W=Math.min(P,vw), H=Math.round(vh*W/vw);
-  try{
-    if(worker&&bitmapOK){
-      const bm=await createImageBitmap(vid); worker.postMessage({bitmap:bm,W,H,debug},[bm]);
-    }else{
-      if(work.width!==W||work.height!==H){work.width=W;work.height=H}
-      wctx.drawImage(vid,0,0,W,H); const img=wctx.getImageData(0,0,W,H);
-      if(worker) worker.postMessage({buf:img.data.buffer,W,H,debug},[img.data.buffer]);
-      else{ const g=new Uint8Array(W*H); K.toGray(img.data,W,H,g); const t=performance.now(); const found=K.detect(g,W,H);
-        onResult({found,W,H,ms:performance.now()-t,bin:debug?K.getBin().slice(0,W*H).buffer:null}); }
+  function done(r){
+    busy = false; r.t = performance.now(); last = r;
+    if(paused) return;
+    const now = performance.now();
+    for(const f of r.found){
+      const p = pending[f.n];
+      if(p && p.letter === f.letter && now - p.t < 900){ p.count++; p.t = now; } else pending[f.n] = {letter:f.letter, count:1, t:now};
+      if(pending[f.n].count === 2) onAnswer(f.n, f.letter);
     }
-  }catch(e){ bitmapOK=false; busy=false; }
-}
-function onResult(res){
-  busy=false; res.t=performance.now(); last=res;
-  if(res.bin){
-    const b=new Uint8Array(res.bin); if(dbg.width!==res.W||dbg.height!==res.H){dbg.width=res.W;dbg.height=res.H}
-    const img=dctx.createImageData(res.W,res.H);
-    for(let i=0,j=0;i<b.length;i++,j+=4){const v=b[i]?0:255;img.data[j]=img.data[j+1]=img.data[j+2]=v;img.data[j+3]=255}
-    dctx.putImageData(img,0,0); hasDbg=true;
   }
-  record(res.found,false); render();
-  $('seen').textContent=`${res.found.length} in view`;
-  reads++; msSum+=res.ms; const now=performance.now();
-  if(now-statT>1000){ $('fps').textContent=`${(reads*1000/(now-statT)).toFixed(1)} reads/s · ${Math.round(msSum/reads)} ms · ${res.W}×${res.H}${worker?'':' · main thread'}`; reads=0; msSum=0; statT=now; }
-}
-function loop(){
-  if(!running)return;
-  if(!busy&&vid.readyState>=2&&vid.videoWidth) sendFrame();
-  drawOv(); requestAnimationFrame(loop);
-}
-$('go').onclick=async()=>{
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
-    vid.srcObject=stream; await vid.play();
-    $('start').style.display='none'; stage.classList.add('cam'); running=true; requestAnimationFrame(loop);
-    try{wake=await navigator.wakeLock.request('screen')}catch(e){}
-  }catch(e){
-    $('startMsg').textContent='Camera not available: '+(e.message||e.name)+'. Open this page over https and allow camera access.';
+  async function send(){
+    busy = true;
+    const vw = vid.videoWidth, vh = vid.videoHeight, W = Math.min(res, vw), H = Math.round(vh * W / vw);
+    try{
+      if(worker && bitmapOK){ const bm = await createImageBitmap(vid); worker.postMessage({bitmap:bm, W, H}, [bm]); }
+      else{
+        if(work.width !== W || work.height !== H){ work.width = W; work.height = H; }
+        wctx.drawImage(vid, 0, 0, W, H); const img = wctx.getImageData(0, 0, W, H);
+        if(worker) worker.postMessage({buf:img.data.buffer, W, H}, [img.data.buffer]);
+        else{ const g = new Uint8Array(W*H); K.toGray(img.data, W, H, g); done({found:K.detect(g, W, H), W, H}); }
+      }
+    }catch(e){ bitmapOK = false; busy = false; }
   }
-};
-document.addEventListener('visibilitychange',async()=>{ if(running&&document.visibilityState==='visible'){ try{wake=await navigator.wakeLock.request('screen')}catch(e){} } });
-
-// ---------- photo test (main thread) ----------
-$('photo').onchange=e=>{
-  const f=e.target.files[0]; if(!f)return;
-  const img=new Image();
-  img.onload=()=>{
-    $('start').style.display='none';
-    const P=+$('res').value, W=Math.min(P,img.naturalWidth), H=Math.round(img.naturalHeight*W/img.naturalWidth);
-    work.width=W;work.height=H;view.width=W;view.height=H; wctx.drawImage(img,0,0,W,H);
-    const g=new Uint8Array(W*H); K.toGray(wctx.getImageData(0,0,W,H).data,W,H,g);
-    const found=K.detect(g,W,H);
-    if(debug){const b=K.getBin(),im=vctx.createImageData(W,H);for(let i=0,j=0;i<W*H;i++,j+=4){const v=b[i]?0:255;im.data[j]=im.data[j+1]=im.data[j+2]=v;im.data[j+3]=255}vctx.putImageData(im,0,0)}
-    else vctx.drawImage(work,0,0);
-    const sc=Math.max(1,W/1280); for(const f of found) label(vctx,f,p=>p,Math.round(22*sc),Math.round(4*sc));
-    record(found,true); render(); $('seen').textContent=`${found.length} in view`;
-    $('log').textContent=`Photo: ${found.length} cards read.\n`+found.slice().sort((a,b)=>a.n-b.n).map(f=>`#${f.n} → ${f.letter}`).join('  ');
-    URL.revokeObjectURL(img.src); e.target.value='';
+  function draw(){
+    const r = stageEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const cw = Math.round(r.width*dpr), ch = Math.round(r.height*dpr);
+    if(ov.width !== cw || ov.height !== ch){ ov.width = cw; ov.height = ch; }
+    octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0, 0, r.width, r.height);
+    const vw = vid.videoWidth, vh = vid.videoHeight;
+    if(!vw || paused || performance.now() - last.t > 900) return;
+    const s = Math.min(r.width/vw, r.height/vh), ox = (r.width - vw*s)/2, oy = (r.height - vh*s)/2, k = s*vw/last.W;
+    for(const f of last.found){
+      const pts = f.q.map(p => [p[0]*k + ox, p[1]*k + oy]), c = COL[f.letter];
+      octx.strokeStyle = c; octx.lineWidth = 3; octx.lineJoin = 'round';
+      octx.beginPath(); pts.forEach((p,i) => i ? octx.lineTo(p[0],p[1]) : octx.moveTo(p[0],p[1])); octx.closePath(); octx.stroke();
+      const cx = pts.reduce((a,p) => a + p[0], 0)/4, top = Math.min(...pts.map(p => p[1]));
+      const txt = (labelFor ? labelFor(f.n) : f.n) + ' ' + f.letter;
+      octx.font = '800 15px -apple-system,sans-serif'; const w = octx.measureText(txt).width + 12;
+      octx.fillStyle = c; octx.fillRect(cx - w/2, top - 26, w, 21);
+      octx.fillStyle = '#fff'; octx.textAlign = 'center'; octx.textBaseline = 'middle'; octx.fillText(txt, cx, top - 15.5);
+    }
+  }
+  function loop(){
+    if(!running) return;
+    if(!busy && !paused && vid.readyState >= 2 && vid.videoWidth) send();
+    draw(); requestAnimationFrame(loop);
+  }
+  return {
+    async start(){
+      stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}}});
+      vid.srcObject = stream; await vid.play(); running = true; requestAnimationFrame(loop);
+      try{ await navigator.wakeLock.request('screen'); }catch(e){}
+    },
+    stop(){ running = false; if(stream) stream.getTracks().forEach(t => t.stop()); stream = null; },
+    pause(on, text){ paused = on; stageEl.classList.toggle('paused', on); msg.textContent = text || ''; if(on) for(const k in pending) delete pending[k]; },
+    get running(){ return running; }
   };
-  img.src=URL.createObjectURL(f);
-};
-$('lock').onclick=()=>{locked=!locked;$('lock').classList.toggle('on',locked);$('lock').textContent=locked?'Unlock':'Lock';stage.classList.toggle('locked',locked)};
-$('clear').onclick=()=>{for(const k in answers)delete answers[k];for(const k in pending)delete pending[k];render()};
-$('debug').onclick=()=>{debug=!debug;hasDbg=false;$('debug').classList.toggle('on',debug)};
+}
 
-// ---------- self-test: every card on every side, tilted, skewed, noisy ----------
-$('selftest').onclick=()=>{
-  const S=420, cv=document.createElement('canvas'); cv.width=S;cv.height=S; const c=cv.getContext('2d',{willReadFrequently:true});
-  const g=new Uint8Array(S*S); let ok=0,bad=[],miss=0;
-  for(const e of K.TABLE){
-    c.setTransform(1,0,0,1,0,0); c.fillStyle='#e8e4dc'; c.fillRect(0,0,S,S);
-    const ang=(Math.random()-0.5)*0.9, sc=40+Math.random()*140, sk=(Math.random()-0.5)*0.25;
-    c.translate(S/2+(Math.random()-0.5)*60,S/2+(Math.random()-0.5)*60); c.rotate(ang); c.transform(1,0,sk,1-Math.abs(sk),0,0);
-    c.fillStyle='#fff'; c.fillRect(-sc*0.7,-sc*0.7,sc*1.4,sc*1.4);
-    c.fillStyle='#1a1a1a'; const cs=sc/5;
-    for(let r=0;r<5;r++)for(let k=0;k<5;k++) if(e.grid[r][k]) c.fillRect(-sc/2+k*cs-0.5,-sc/2+r*cs-0.5,cs+1,cs+1);
-    const d=c.getImageData(0,0,S,S).data;
-    for(let i=0,j=0;i<S*S;i++,j+=4) g[i]=Math.max(0,Math.min(255,((d[j]*77+d[j+1]*150+d[j+2]*29)>>8)+(Math.random()-0.5)*40));
-    const f=K.detect(g,S,S);
-    if(!f.length)miss++; else if(f[0].n===e.n&&f[0].letter===e.letter)ok++; else bad.push(`${e.n}${e.letter}→${f[0].n}${f[0].letter}`);
+// ============ quiz + roster parsing ============
+const SAMPLE_QUIZ = `Title: Fractions warm-up
+? What is half of 10?
+A 2
+*B 5
+C 10
+D 20
+? Which fraction is the biggest?
+A 1/4
+B 1/3
+*C 1/2
+D 1/8
+? 3/4 is the same as…
+*A 75%
+B 34%
+C 0.34
+D 3.4
+? A pizza is cut into 8 slices. Sam eats 2. What fraction is left?
+A 2/8
+B 1/2
+*C 6/8
+D 8/6
+? How confident do you feel with fractions today?
+A Very confident
+B Pretty good
+C A bit unsure
+D I need help`;
+const SAMPLE_ROSTER = Array.from({length:26}, (_, i) => `${i+1} ${['Ava','Ben','Chloe','Dev','Ella','Finn','Grace','Hamish','Isla','Jack','Kiara','Leo','Mia','Noah','Olive','Parker','Quinn','Ruby','Sam','Tara','Umar','Violet','Will','Xavier','Yasmin','Zac'][i]}`).join('\n');
+
+function parseQuiz(text){
+  const quiz = {title:'Quiz', questions:[]}; let cur = null;
+  for(const raw of text.split(/\r?\n/)){
+    const line = raw.trim(); if(!line) continue;
+    let m;
+    if((m = line.match(/^title\s*:\s*(.+)$/i))){ quiz.title = m[1]; continue; }
+    if(line.startsWith('?')){ cur = {text:line.slice(1).trim(), opts:[], correct:-1}; quiz.questions.push(cur); continue; }
+    if(cur && (m = line.match(/^(\*?)\s*([A-Da-d])[\s.):-]+(.*)$/)) && cur.opts.length < 4){
+      if(m[1]) cur.correct = cur.opts.length;
+      cur.opts.push(m[3].trim() || m[2].toUpperCase());
+      continue;
+    }
+    if(cur && !cur.opts.length) cur.text += ' ' + line;
   }
-  K.resetBuf();
-  const msg=`Self-test: ${ok}/${K.TABLE.length} correct, ${miss} not found, ${bad.length} wrong${bad.length?': '+bad.join(' '):''}`;
-  $('startMsg').textContent=msg; $('log').textContent=msg;
-};
+  quiz.questions = quiz.questions.filter(q => q.opts.length >= 2);
+  return quiz;
+}
+function parseRoster(text){
+  const r = {};
+  for(const line of text.split(/\r?\n/)){ const m = line.trim().match(/^(\d{1,2})[\s,.:-]+(.+)$/); if(m && +m[1] >= 1 && +m[1] <= 40) r[+m[1]] = m[2].trim(); }
+  return r;
+}
 
-$('log').textContent=K.dupes.length
-  ? `Pattern table problem: duplicate patterns ${K.dupes.join(', ')}`
-  : `Pattern table OK: ${K.TABLE.length} patterns (40 cards × 4 sides). Background reader: ${worker?'on':'off'}.`;
-render();
+// ============ routing ============
+function show(id){ document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id)); }
+$('goPresent').onclick = () => { location.hash = 'present'; route(); };
+$('goScan').onclick = () => { location.hash = 'scan'; route(); };
+function route(){
+  const h = location.hash.slice(1);
+  if(h === 'present') startPresenter(); else if(h === 'scan') startScanner(); else show('home');
+}
+
+// ============ PRESENTER ============
+let P = null;
+function startPresenter(){
+  show('present'); if(P) return;
+  P = {
+    quizText: store.get('quiz', SAMPLE_QUIZ), rosterText: store.get('roster', SAMPLE_ROSTER),
+    subject: store.get('subject', 'Maths'), evidence: store.get('evidence', true), timer: store.get('timer', 0),
+    code: '', sid: '', phase: 'lobby', i: 0, answers: {}, scannerAt: 0, linkOK: null, showNames: false,
+    tEnd: 0, local: null, polling: false
+  };
+  P.quiz = parseQuiz(P.quizText); P.roster = parseRoster(P.rosterText);
+  newSession();
+  // setup drawer
+  $('quizText').value = P.quizText; $('rosterText').value = P.rosterText; $('subject').value = P.subject;
+  $('evidence').checked = P.evidence; $('timer').value = String(P.timer); $('backend').value = store.get('backend','') || BACKEND_DEFAULT;
+  checkSetup();
+  $('quizText').oninput = () => { P.quizText = $('quizText').value; store.set('quiz', P.quizText); P.quiz = parseQuiz(P.quizText); checkSetup(); render(); };
+  $('rosterText').oninput = () => { P.rosterText = $('rosterText').value; store.set('roster', P.rosterText); P.roster = parseRoster(P.rosterText); checkSetup(); render(); };
+  $('subject').onchange = () => { P.subject = $('subject').value; store.set('subject', P.subject); if(P.subject === 'Fun quiz'){ $('evidence').checked = P.evidence = false; store.set('evidence', false); } render(); };
+  $('evidence').onchange = () => { P.evidence = $('evidence').checked; store.set('evidence', P.evidence); render(); };
+  $('timer').onchange = () => { P.timer = +$('timer').value; store.set('timer', P.timer); };
+  $('backend').onchange = () => { store.set('backend', $('backend').value.trim()); poll(); };
+  $('testLink').onclick = async () => {
+    store.set('backend', $('backend').value.trim());
+    if(!backendUrl()){ $('testMsg').textContent = 'Enter an https URL first.'; return; }
+    $('testMsg').textContent = 'Testing…';
+    try{ const t = performance.now(); const r = await api({action:'host', code:'TEST', state:{}}); $('testMsg').textContent = r.ok ? `Connected (${Math.round(performance.now()-t)} ms)` : 'Relay answered with an error: ' + (r.error || ''); poll(); }
+    catch(e){ $('testMsg').textContent = 'Could not reach the relay. Check the URL and that access is set to "Anyone".'; }
+  };
+  $('tabs').onclick = e => { const t = e.target.dataset.t; if(!t) return; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('cur', b.dataset.t === t)); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('cur', x.id === t)); };
+  $('closeSetup').onclick = () => $('drawer').classList.remove('on');
+  $('drawer').onclick = e => { if(e.target.id === 'drawer') $('drawer').classList.remove('on'); };
+  document.addEventListener('keydown', e => {
+    if(!$('present').classList.contains('on') || $('drawer').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); primary(); }
+    else if(e.key === 'ArrowRight') next(); else if(e.key === 'ArrowLeft') prev();
+  });
+  render(); poll(); setInterval(tick, 250);
+}
+function checkSetup(){
+  const q = P.quiz.questions, polls = q.filter(x => x.correct < 0).length;
+  $('quizCheck').textContent = `${q.length} question${q.length===1?'':'s'} found${polls ? `, ${polls} without a correct answer (poll)` : ''}.`;
+  $('rosterCheck').textContent = `${Object.keys(P.roster).length} students.`;
+}
+function newSession(){
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  P.code = Array.from({length:4}, () => A[Math.floor(Math.random()*A.length)]).join('');
+  P.sid = Date.now().toString(36); P.phase = 'lobby'; P.i = 0; P.answers = {}; P.saved = false;
+}
+const qid = () => P.sid + '-' + P.i;
+const curQ = () => P.quiz.questions[P.i];
+const rosterIds = () => Object.keys(P.roster).map(Number).sort((a,b) => a-b);
+const nameOf = n => P.roster[n] || ('Card ' + n);
+function counted(ans){ const ids = rosterIds(); return ids.length ? Object.keys(ans).filter(n => P.roster[n]) : Object.keys(ans); }
+
+function addAnswer(n, letter){
+  if(P.phase !== 'question') return;
+  const q = curQ(); if(!q || L.indexOf(letter) >= q.opts.length) return; // ignore letters with no option (e.g. C on a true/false)
+  const a = P.answers[qid()] || (P.answers[qid()] = {});
+  if(a[n] !== letter){ a[n] = letter; render(); }
+}
+function setPhase(ph, i = P.i){
+  P.phase = ph; P.i = i;
+  P.tEnd = (ph === 'question' && P.timer) ? Date.now() + P.timer*1000 : 0;
+  if(ph === 'end') saveSession();
+  if(P.local) P.local.pause(ph !== 'question', ph === 'reveal' ? 'Answer revealed' : ph === 'end' ? 'Quiz finished' : 'Waiting to start');
+  render(); poll(true);
+}
+function primary(){
+  if(P.phase === 'lobby'){ if(P.quiz.questions.length) setPhase('question', 0); }
+  else if(P.phase === 'question') setPhase('reveal');
+  else if(P.phase === 'reveal') next();
+}
+function next(){
+  if(P.phase === 'lobby') return primary();
+  if(P.phase === 'question') return setPhase('reveal');
+  if(P.phase === 'reveal'){ if(P.i < P.quiz.questions.length - 1) setPhase('question', P.i + 1); else setPhase('end'); }
+}
+function prev(){
+  if(P.phase === 'reveal') setPhase('question', P.i);
+  else if(P.phase === 'question' && P.i > 0) setPhase('reveal', P.i - 1);
+  else if(P.phase === 'end') setPhase('reveal', P.quiz.questions.length - 1);
+}
+function tick(){
+  if(P.phase === 'question' && P.tEnd){
+    const left = Math.max(0, Math.ceil((P.tEnd - Date.now())/1000));
+    const el = $('pTimer'); if(el) el.textContent = left;
+    if(left <= 0) setPhase('reveal');
+  }
+  const live = P.scannerAt && Date.now() - P.scannerAt < 6000;
+  $('pLink').innerHTML = !backendUrl() ? '<span class="dot"></span>No phone link set up' :
+    P.linkOK === false ? '<span class="dot bad"></span>Relay unreachable' :
+    live ? '<span class="dot ok"></span>Scanner connected' : '<span class="dot"></span>Waiting for scanner';
+}
+
+// sync loop: publish state, pull answers + remote button presses
+let pollWake = null;
+async function poll(nudge){
+  if(nudge && pollWake){ pollWake(); return; }
+  if(P.polling) return; P.polling = true;
+  while(backendUrl()){
+    const q = curQ();
+    const state = {
+      phase: P.phase, i: P.i, total: P.quiz.questions.length, qid: qid(), title: P.quiz.title,
+      q: q ? {text:q.text, n:q.opts.length, correct: P.phase === 'reveal' ? q.correct : -1} : null,
+      names: P.roster
+    };
+    try{
+      const t0 = Date.now();
+      const r = await api({action:'host', code:P.code, state});
+      P.linkOK = !!r.ok;
+      if(r.ok){
+        // clock-skew-safe: relay time vs our time
+        P.scannerAt = r.scannerAt ? Date.now() - (r.now - r.scannerAt) : 0;
+        if(state.qid === qid()) for(const [n, l] of Object.entries(r.answers || {})) addAnswer(+n, l);
+        for(const c of r.cmds || []){
+          if((c.qid && c.qid !== qid()) || (c.phase && c.phase !== P.phase)) continue; // stale or double press
+          if(c.cmd === 'primary') primary(); else if(c.cmd === 'next') next(); else if(c.cmd === 'prev') prev();
+        }
+      }
+      if(Date.now() - t0 < 50) await sleep(300);
+    }catch(e){ P.linkOK = false; await sleep(2000); }
+    await new Promise(res => { pollWake = res; setTimeout(res, 600); });
+    pollWake = null;
+  }
+  P.polling = false;
+}
+
+async function toggleLocal(){
+  if(P.local){ P.local.stop(); P.local = null; $('lscan').classList.remove('on'); render(); return; }
+  $('lscan').classList.add('on');
+  P.local = Scanner($('lstage'), (n, l) => addAnswer(n, l), n => P.roster[n] || n);
+  try{ await P.local.start(); P.local.pause(P.phase !== 'question', P.phase === 'lobby' ? 'Waiting to start' : 'Answer revealed'); }
+  catch(e){ $('lscan').classList.remove('on'); P.local = null; alertBox('Camera not available here. This page needs https and camera permission.'); }
+  render();
+}
+function alertBox(text){ $('pScreen').insertAdjacentHTML('afterbegin', `<p class="hint" style="color:var(--hi)">${esc(text)}</p>`); }
+
+function saveSession(){
+  if(P.saved) return; P.saved = true;
+  const hist = store.get('history', []);
+  hist.push({id:P.sid, date:new Date().toLocaleString('en-AU'), title:P.quiz.title, subject:P.subject, evidence:P.evidence,
+    questions:P.quiz.questions, roster:P.roster, answers:P.quiz.questions.map((_, i) => P.answers[P.sid + '-' + i] || {})});
+  store.set('history', hist.slice(-200));
+}
+
+// ---------- presenter rendering ----------
+function optTiles(q, a, reveal){
+  const counts = L.map(l => Object.entries(a).filter(([n, v]) => v === l && (!rosterIds().length || P.roster[n])).length);
+  const max = Math.max(1, ...counts);
+  return `<div class="opts ${reveal ? 'reveal' : ''}">` + q.opts.map((t, k) => {
+    const yes = q.correct === k, cls = reveal && q.correct >= 0 ? (yes ? 'yes' : 'no') : '';
+    return `<div class="opt ${cls}" style="background:${COL[L[k]]}"><div class="bar" style="height:${reveal ? counts[k]/max*100 : 0}%"></div>
+      <div class="ltr">${L[k]}</div><div class="txt">${esc(t)}</div><div class="tick">✓</div><div class="cnt">${counts[k]}</div></div>`;
+  }).join('') + '</div>';
+}
+function render(){
+  if(!P) return;
+  $('pTitle').textContent = P.quiz.title + ' · ' + P.subject + (P.evidence ? '' : ' (not counted)');
+  $('pCode').textContent = backendUrl() ? P.code : '';
+  const S = $('pScreen'), F = $('pFoot'), qs = P.quiz.questions, ids = rosterIds();
+  const scanBtn = `<button id="bLocal" class="${P.local ? 'on' : ''}">${P.local ? 'Stop scanning here' : 'Scan here'}</button>`;
+  const setupBtn = `<button id="bSetup">Set up</button>`;
+  if(P.phase === 'lobby'){
+    S.innerHTML = `<div class="lobby">
+      <h2>${esc(P.quiz.title)}</h2>
+      <div class="meta">${qs.length} questions · ${esc(P.subject)}${P.evidence ? ' · counts as evidence' : ''} · ${ids.length || 'no'} students</div>
+      ${backendUrl() ? `<div class="joinbox"><div class="big">${P.code}</div><div><p><b>Scanner:</b> open this page on your phone</p><p>tap <b>Scan</b> and enter the code</p></div></div>`
+        : `<p class="meta" style="margin-top:28px">No phone link set up. Use <b>Scan here</b>, or add the relay in <b>Set up → Phone link</b>.</p>`}
+      <p class="meta">Students: get your cards ready.</p></div>`;
+    F.innerHTML = `${setupBtn}${scanBtn}<span class="sp"></span><button class="pri" id="bMain" ${qs.length ? '' : 'disabled'}>Start quiz</button>`;
+  } else if(P.phase === 'question' || P.phase === 'reveal'){
+    const q = curQ(), a = P.answers[qid()] || {}, reveal = P.phase === 'reveal', got = counted(a).length;
+    let extra = '';
+    if(!reveal){
+      extra = `<div class="answered"><div class="n">${got}${ids.length ? ' / ' + ids.length : ''}</div><div class="lbl">answered</div>
+        ${P.tEnd ? `<span class="sp" style="flex:1"></span><div class="timer" id="pTimer">${Math.max(0, Math.ceil((P.tEnd-Date.now())/1000))}</div>` : ''}</div>
+        ${ids.length ? `<div class="chips">${ids.map(n => `<span class="chip ${a[n] ? 'in' : ''}">${esc(nameOf(n))}</span>`).join('')}</div>` : ''}`;
+    } else {
+      const right = q.correct >= 0 ? counted(a).filter(n => a[n] === L[q.correct]).length : 0;
+      extra = `<div class="answered">${q.correct >= 0 ? `<div class="pct">${got ? Math.round(right/got*100) : 0}% correct</div><div class="lbl">${right} of ${got}</div>` : `<div class="lbl">Poll · ${got} answered</div>`}</div>
+        ${P.showNames && ids.length ? `<div class="chips">${ids.map(n => `<span class="chip ${!a[n] ? '' : q.correct < 0 ? 'in' : a[n] === L[q.correct] ? 'r' : 'w'}">${esc(nameOf(n))}${a[n] ? ' · ' + a[n] : ''}</span>`).join('')}</div>` : ''}`;
+    }
+    S.innerHTML = `<div class="qhead"><span>Question ${P.i + 1} of ${qs.length}</span><span>${reveal ? 'Answer' : ''}</span></div>
+      <div class="qtext">${esc(q.text)}</div>${optTiles(q, a, reveal)}${extra}`;
+    F.innerHTML = `${setupBtn}${scanBtn}${reveal ? `<button id="bNames" class="${P.showNames ? 'on' : ''}">Names</button>` : ''}<span class="sp"></span>
+      <button id="bPrev">Back</button><button class="pri" id="bMain">${reveal ? (P.i < qs.length - 1 ? 'Next question' : 'Finish') : 'Reveal'}</button>`;
+  } else {
+    const graded = qs.map((q, i) => q.correct >= 0 ? i : -1).filter(i => i >= 0);
+    const rows = (ids.length ? ids : [...new Set(qs.flatMap((_, i) => Object.keys(P.answers[P.sid + '-' + i] || {})).map(Number))].sort((a,b) => a-b));
+    const cell = (n, i) => { const v = (P.answers[P.sid + '-' + i] || {})[n]; const q = qs[i];
+      if(!v) return '<td class="m">–</td>'; if(q.correct < 0) return `<td>${v}</td>`; return v === L[q.correct] ? `<td class="y">${v}</td>` : `<td class="x">${v}</td>`; };
+    const score = n => graded.filter(i => (P.answers[P.sid + '-' + i] || {})[n] === L[qs[i].correct]).length;
+    const qpct = i => { const a = P.answers[P.sid + '-' + i] || {}, c = counted(a); if(qs[i].correct < 0 || !c.length) return '–'; return Math.round(c.filter(n => a[n] === L[qs[i].correct]).length / c.length * 100) + '%'; };
+    S.innerHTML = `<div class="results"><h2>Results</h2><div class="meta">${esc(P.quiz.title)} · ${esc(P.subject)} · ${P.evidence ? 'saved as evidence' : 'not counted as evidence'} · ${new Date().toLocaleDateString('en-AU')}</div>
+      <div class="tbl"><table><thead><tr><th class="l">Card</th><th class="l">Student</th>${qs.map((_, i) => `<th>Q${i+1}</th>`).join('')}<th>Score</th><th>%</th></tr></thead><tbody>
+      ${rows.map(n => `<tr><td class="l">${n}</td><td class="l">${esc(nameOf(n))}</td>${qs.map((_, i) => cell(n, i)).join('')}<td><b>${score(n)}/${graded.length}</b></td><td>${graded.length ? Math.round(score(n)/graded.length*100) : '–'}${graded.length ? '%' : ''}</td></tr>`).join('')}
+      <tr><td class="l" colspan="2"><b>Class correct</b></td>${qs.map((_, i) => `<td><b>${qpct(i)}</b></td>`).join('')}<td colspan="2"></td></tr>
+      </tbody></table></div><p class="hint" id="copyMsg"></p></div>`;
+    F.innerHTML = `${setupBtn}<span class="sp"></span><button id="bPrev">Back</button><button id="bCopy">Copy CSV</button><button class="pri" id="bAgain">New session</button>`;
+    P._csv = () => [['Card','Student',...qs.map((_, i) => 'Q' + (i+1)),'Score','Out of','Percent'].join(','),
+      ...rows.map(n => [n, '"' + nameOf(n).replace(/"/g,'""') + '"', ...qs.map((_, i) => (P.answers[P.sid + '-' + i] || {})[n] || ''), score(n), graded.length, graded.length ? Math.round(score(n)/graded.length*100) : ''].join(','))].join('\n');
+  }
+  const on = (id, fn) => { const b = $(id); if(b) b.onclick = fn; };
+  on('bMain', primary); on('bPrev', prev); on('bLocal', toggleLocal);
+  on('bSetup', () => $('drawer').classList.add('on'));
+  on('bNames', () => { P.showNames = !P.showNames; render(); });
+  on('bAgain', () => { newSession(); render(); poll(true); });
+  on('bCopy', async () => { try{ await navigator.clipboard.writeText(P._csv()); $('copyMsg').textContent = 'Copied. Paste into Excel or Sheets.'; }catch(e){ $('copyMsg').textContent = 'Copy blocked by the browser.'; } });
+}
+
+// ============ SCANNER (phone) ============
+let SC = null;
+function startScanner(){
+  show('scan'); if(SC) return;
+  SC = {code:'', state:null, qid:'', answers:{}, cmds:[], cam:null, ok:null};
+  $('sCode').value = store.get('lastCode', '');
+  $('sBackend').value = store.get('backend', '') || BACKEND_DEFAULT;
+  if(!backendUrl()) $('sBackend').closest('details').open = true;
+  $('sJoinBtn').onclick = joinScan;
+  $('sCode').onkeydown = e => { if(e.key === 'Enter') joinScan(); };
+  $('sMain').onclick = () => press('primary'); $('sNext').onclick = () => press('next'); $('sPrev').onclick = () => press('prev');
+}
+async function joinScan(){
+  const code = $('sCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const u = $('sBackend').value.trim(); if(u) store.set('backend', u);
+  if(code.length < 4){ $('sJoinMsg').textContent = 'Enter the 4-letter code from the projector.'; return; }
+  if(!backendUrl()){ $('sJoinMsg').textContent = 'Add the relay URL first (same one as the presenter).'; return; }
+  $('sJoinMsg').textContent = 'Connecting…';
+  try{
+    const r = await api({action:'scan', code});
+    if(!r.ok || !r.state){ $('sJoinMsg').textContent = 'No quiz found with that code. Check the projector.'; return; }
+    SC.code = code; store.set('lastCode', code);
+    $('sJoin').style.display = 'none'; $('sLive').style.display = 'flex';
+    SC.cam = Scanner($('sStage'), (n, l) => { if(!SC.state || SC.state.phase !== 'question') return; if(SC.state.q && L.indexOf(l) >= SC.state.q.n) return; if(SC.answers[n] !== l){ SC.answers[n] = l; SC.dirty = true; sRender(); } },
+      n => (SC.state && SC.state.names && SC.state.names[n]) || n);
+    try{ await SC.cam.start(); }catch(e){ $('sQ').textContent = 'Camera blocked: open over https and allow the camera.'; }
+    applyState(r.state); scanLoop();
+  }catch(e){ $('sJoinMsg').textContent = 'Could not reach the relay. Check the URL.'; }
+}
+function press(cmd){ SC.cmds.push({cmd, qid:SC.qid, phase:SC.state && SC.state.phase}); if(SC.wake) SC.wake(); }
+function applyState(st){
+  SC.state = st;
+  if(st.qid !== SC.qid){ SC.qid = st.qid; SC.answers = {}; }
+  const ph = st.phase;
+  if(SC.cam) SC.cam.pause(ph !== 'question', ph === 'lobby' ? 'Waiting for the quiz to start' : ph === 'reveal' ? 'Answer revealed' : 'Quiz finished');
+  sRender();
+}
+function sRender(){
+  const st = SC.state; if(!st) return;
+  const ph = st.phase;
+  $('sQ').textContent = ph === 'lobby' ? `${st.title} · ready` : ph === 'end' ? `${st.title} · finished` : `Q${st.i + 1}/${st.total} · ${st.q ? st.q.text : ''}`;
+  const names = st.names || {}, ids = Object.keys(names), n = Object.keys(SC.answers).filter(k => !ids.length || names[k]).length;
+  $('sN').textContent = n; $('sOf').textContent = ids.length ? `of ${ids.length} answered` : 'answered';
+  const cnt = L.slice(0, st.q ? st.q.n : 4).map(l => `<span style="background:${COL[l]}">${l} ${Object.values(SC.answers).filter(v => v === l).length}</span>`).join('');
+  $('sT').innerHTML = ph === 'question' || ph === 'reveal' ? cnt : '';
+  $('sMain').textContent = ph === 'lobby' ? 'Start' : ph === 'question' ? 'Reveal' : ph === 'reveal' ? (st.i < st.total - 1 ? 'Next question' : 'Finish') : 'Done';
+  $('sMain').disabled = ph === 'end'; $('sNext').disabled = ph === 'end' || ph === 'lobby'; $('sPrev').disabled = ph === 'lobby' || (ph === 'question' && st.i === 0);
+}
+async function scanLoop(){
+  for(;;){
+    const body = {action:'scan', code:SC.code, qid:SC.qid};
+    if(SC.state && SC.state.phase === 'question' && Object.keys(SC.answers).length) body.answers = SC.answers;
+    if(SC.cmds.length){ body.cmds = SC.cmds; SC.cmds = []; }
+    try{
+      const r = await api(body);
+      SC.ok = !!r.ok; if(r.ok && r.state) applyState(r.state);
+    }catch(e){ SC.ok = false; if(body.cmds) SC.cmds = body.cmds.concat(SC.cmds); await sleep(1500); }
+    $('sLink').innerHTML = SC.ok ? '<span class="dot ok"></span>Linked' : '<span class="dot bad"></span>Reconnecting';
+    await new Promise(res => { SC.wake = res; setTimeout(res, 700); }); SC.wake = null;
+  }
+}
+
+window.addEventListener('hashchange', route);
+route();
 }
 
 </script>
