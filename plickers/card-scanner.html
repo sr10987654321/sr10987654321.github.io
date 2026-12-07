@@ -13,12 +13,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
 .view{position:fixed;inset:0;display:none;flex-direction:column;padding:inherit}
 .view.on{display:flex}
-button{appearance:none;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:700 16px/1 inherit;font-family:inherit;padding:12px 18px;border-radius:12px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button{appearance:none;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-weight:700;font-size:16px;line-height:1;font-family:inherit;padding:12px 18px;border-radius:12px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button.pri{background:var(--hi);border-color:var(--hi);color:#211a00}
 button.on{background:var(--ok);border-color:var(--ok);color:#06210f}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
-input,select,textarea{font:16px/1.4 inherit;font-family:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
+input,select,textarea{font-size:16px;line-height:1.4;font-family:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;width:100%}
 textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;min-height:220px;resize:vertical}
 label.f{display:block;font-weight:700;margin:14px 0 6px}
 .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
@@ -47,6 +47,7 @@ label.f{display:block;font-weight:700;margin:14px 0 6px}
   <div class="roles">
     <button class="pri" id="goPresent">Present<small>On the projector computer</small></button>
     <button id="goScan">Scan<small>On the phone or iPad</small></button>
+    <button id="goChars">Characters<small>Students make their character</small></button>
   </div>
 </section>
 
@@ -126,22 +127,63 @@ td.y{color:var(--ok);font-weight:900}td.x{color:var(--bad);font-weight:900}td.m{
   <div class="pmain">
     <div class="screen" id="pScreen"></div>
     <div class="lscan" id="lscan"><div class="stage" id="lstage"></div></div>
+
+    <div class="ovl" id="lib">
+      <div class="obar"><h2>Quizzes</h2><input id="libSearch" placeholder="Search" autocomplete="off"><button id="libImport">Import</button><button class="pri" id="libNew">New quiz</button><button id="libClose">Close</button></div>
+      <div class="obody"><p class="hint" id="libNote"></p><div id="libGrid"></div></div>
+    </div>
+    <div class="ovl" id="edit">
+      <div class="obar"><button id="eBack">← Quizzes</button><input id="eTitle" class="etitle" placeholder="Quiz title" autocomplete="off"><select id="eSubject" aria-label="Subject"></select><button class="pri" id="eUse">Use this quiz</button></div>
+      <div class="ebody">
+        <div class="eside"><div id="eList"></div>
+          <button class="pri" id="eAdd" style="width:100%">+ Add question</button>
+          <div class="row" style="margin-top:8px"><button id="eImport">Import</button><button id="eCopy">Copy as text</button></div>
+          <p class="hint" id="eCount"></p></div>
+        <div class="emain" id="eQ"></div>
+      </div>
+    </div>
+    <div class="ovl" id="imp">
+      <div class="obar"><h2>Import questions</h2><label class="btnlike">Open file<input type="file" id="impFile" accept=".txt,.csv,.tsv,text/plain,text/csv"></label><button id="impClose">Cancel</button></div>
+      <div class="obody imp">
+        <textarea id="impText" spellcheck="false" placeholder="Paste here: rows copied from Excel/Sheets (Question, A, B, C, D, Correct), a Kahoot spreadsheet, a numbered list, or text in the ? / * format."></textarea>
+        <p class="hint" id="impMsg"></p>
+        <div class="row" style="justify-content:flex-end"><button id="impAdd" style="flex:none">Add to this quiz</button><button class="pri" id="impNew" style="flex:none">Make a new quiz</button></div>
+        <div class="ex">
+          <div><b>Spreadsheet or Kahoot sheet</b><pre>Question      A    B    C    D    Correct
+What is 6×7?  36   42   48   54   B</pre><p class="hint">Copy the rows in Excel or Sheets and paste. Correct can be a letter or 1–4.</p></div>
+          <div><b>Numbered list</b><pre>1. What is 6×7?
+a) 36
+b) 42
+c) 48
+Answer: b</pre></div>
+          <div><b>Quick format</b><pre>? What is 6×7?
+A 36
+*B 42
+C 48</pre></div>
+        </div>
+        <div class="ai"><h3>Get an AI to write the questions</h3>
+          <div class="row"><input id="aiTopic" placeholder="Topic, e.g. equivalent fractions"><select id="aiN" style="flex:none;width:auto"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+          <select id="aiYr" style="flex:none;width:auto"><option value="3">Year 3</option><option value="4">Year 4</option><option value="5/6" selected>Year 5/6</option><option value="6">Year 6</option></select><button class="pri" id="aiCopy" style="flex:none">Copy prompt</button></div>
+          <p class="hint" id="aiMsg" style="white-space:pre-wrap">Copies a prompt that makes the AI reply in the exact format this page reads.</p></div>
+      </div>
+    </div>
     <div class="drawer" id="drawer"><div class="in">
       <div class="row"><h2>Set up</h2><div style="flex:none"><button id="closeSetup">Done</button></div></div>
       <div class="tabs" id="tabs">
-        <button data-t="tQuiz" class="cur">Quiz</button><button data-t="tClass">Class</button><button data-t="tSession">Session</button><button data-t="tLink">Phone link</button>
+        <button data-t="tClass" class="cur">Class</button><button data-t="tSession">Session</button><button data-t="tLink">Google link</button>
       </div>
-      <div class="tab cur" id="tQuiz">
-        <label class="f" for="quizText">Questions</label>
-        <textarea id="quizText" spellcheck="false"></textarea>
-        <p class="hint">Start each question with <b>?</b>, then one line per answer (A to D). Put <b>*</b> in front of the correct answer. Leave out the * for a poll. First line can be <b>Title: …</b></p>
-        <p class="hint" id="quizCheck"></p>
-      </div>
-      <div class="tab" id="tClass">
+      <div class="tab cur" id="tClass">
         <label class="f" for="rosterText">Card numbers and names</label>
         <textarea id="rosterText" spellcheck="false" placeholder="1 Ava&#10;2 Ben&#10;3 Chloe"></textarea>
-        <p class="hint">One student per line: card number, then name. Leave a card out if no one has it.</p>
+        <p class="hint">One student per line: card number, then name. Leave a card out if no one has it. You can also edit names in the spreadsheet's Class tab: the page picks them up next time it opens.</p>
         <p class="hint" id="rosterCheck"></p>
+        <label class="f" for="clsCode">Class code</label>
+        <input id="clsCode" autocomplete="off" placeholder="room11">
+        <p class="hint">Characters and XP are saved under this code. Use the same code on the Characters iPad.</p>
+        <label class="check"><input type="checkbox" id="useNicks"> Show approved nicknames instead of real names</label>
+        <label class="f">Nicknames to approve</label>
+        <div id="pendingList"></div>
+        <p class="hint">Names picked from the random generator are approved automatically. Typed names wait here.</p>
       </div>
       <div class="tab" id="tSession">
         <label class="f" for="subject">Subject</label>
@@ -155,9 +197,10 @@ td.y{color:var(--ok);font-weight:900}td.x{color:var(--bad);font-weight:900}td.m{
       <div class="tab" id="tLink">
         <label class="f" for="backend">Relay web app URL</label>
         <input id="backend" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-        <p class="hint">Paste the Apps Script web app URL once. It's saved on this device. The scanner phone needs it too (or put it in the file so nobody has to type it).</p>
+        <p class="hint">Your Apps Script web app URL. It's already built into the page, so you only need this to change it. It's saved on this device. The scanner phone needs it too (or put it in the file so nobody has to type it).</p>
         <div class="row" style="margin-top:12px"><div style="flex:none"><button id="testLink">Test connection</button></div><div class="status" id="testMsg"></div></div>
-        <p class="hint">No relay? Use <b>Scan here</b> on the presenter instead and mirror the iPad to the projector.</p>
+        <p style="margin-top:14px"><a id="sheetLink" href="#" target="_blank" rel="noopener" style="display:none;color:var(--hi);font-weight:800">Open the Card Quiz spreadsheet ↗</a></p>
+        <p class="hint">No connection? Use <b>Scan here</b> on the presenter instead and mirror the iPad to the projector. Results are kept and sent to the sheet when it's back.</p>
       </div>
     </div></div>
   </div>
@@ -202,6 +245,169 @@ td.y{color:var(--ok);font-weight:900}td.x{color:var(--bad);font-weight:900}td.m{
     </div>
   </div>
 </section>
+
+<style>
+/* characters */
+.av{display:block;overflow:visible}
+.ach{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;text-align:center;transition:opacity .3s,filter .3s}
+.ach span{font-size:15px;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ach.out{opacity:.28;filter:grayscale(1)}
+.ach.in svg{filter:drop-shadow(0 0 6px rgba(255,210,63,.8))}
+.ach.right span{color:var(--ok)}.ach.wrong span{color:#ff8a8d}
+.ach.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(0) translateY(30px);opacity:0}100%{transform:none;opacity:1}}
+.crowd{display:flex;flex-wrap:wrap;gap:18px 22px;justify-content:center;margin-top:18px}
+.crowd.sm{gap:8px 12px;justify-content:flex-start;margin-top:12px}
+.crowd.sm .ach span{font-size:12px;max-width:6.5em}
+.lobby2{display:flex;flex-direction:column;min-height:100%}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.lhead h2{font-size:clamp(28px,4vw,52px);margin:0;line-height:1.05}
+.lhead .meta{color:var(--mute);font-size:17px;margin-top:6px}
+.lhead .joinbox{margin:0}
+.checkin{margin-top:22px;font-size:22px;color:var(--mute)}
+.checkin b{color:var(--ink);font-size:30px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,220px));justify-content:center;align-items:end;gap:14px;margin:14px 0 6px}
+.step{display:flex;flex-direction:column;align-items:center;gap:8px}
+.step .block{width:100%;border-radius:14px 14px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:10px;color:#211a00}
+.step .block b{font-size:38px;line-height:1}.step .block span{font-weight:800}
+.s1 .block{height:150px;background:var(--hi)}.s2 .block{height:110px;background:#d9e2dc}.s3 .block{height:80px;background:#e3a86b}
+.step .ach{animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}.s2 .ach{animation-delay:.3s}.s1 .ach{animation-delay:.6s}
+.ach.big span{font-size:18px}
+.xph{margin:22px 0 10px;font-size:20px}
+.xpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.xprow{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.xprow .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xprow b{color:var(--hi)}
+.lvup{background:var(--ok);color:#06210f;font-weight:900;font-size:12px;padding:3px 8px;border-radius:99px}
+.pend{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pend .who{flex:1;display:flex;flex-direction:column}
+.pend button{min-height:40px;padding:8px 12px}
+/* kiosk */
+#chars{background:var(--bg)}
+.kbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(0,0,0,.18)}
+.kbar h2{margin:0;font-size:20px;flex:1}
+.kbar input{width:140px;min-height:40px}
+#kPick{flex:1;flex-direction:column;min-height:0;overflow:auto;padding:18px}
+.kintro{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.kintro p{margin:0;font-size:20px;font-weight:700;flex:1}
+#kCamWrap{display:none;height:240px;border-radius:16px;overflow:hidden;margin-bottom:14px}
+#kCamWrap.on{display:block}
+#kCamWrap .stage{height:100%}
+#kGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.ktile{flex-direction:column;gap:4px;padding:12px 8px;min-height:150px;background:var(--panel)}
+.ktile b{font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ktile span{font-size:12px;color:var(--mute);font-weight:600}
+.ktile.none svg{opacity:.4}
+#kBuild{flex:1;display:none;grid-template-columns:minmax(260px,360px) minmax(0,1fr);min-height:0}
+@media(max-width:760px){#kBuild{grid-template-columns:1fr;overflow:auto}}
+.kleft{padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;border-right:1px solid var(--line);overflow:auto}
+#kPrev{position:relative;background:radial-gradient(circle at 50% 60%,#1d5c42,transparent 70%);border-radius:24px;padding:10px 20px}
+#kPrev .saved{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:var(--hi);background:rgba(12,51,36,.6);border-radius:24px;animation:pop .4s}
+#kWho{font-size:24px;font-weight:900;margin:0}
+#kNickShow{font-weight:800;font-size:18px;text-align:center}
+#kLvl{width:100%;text-align:center}
+.xpbar{height:10px;border-radius:99px;background:var(--panel);margin-top:6px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--hi);border-radius:99px}
+.kright{padding:18px 20px;display:flex;flex-direction:column;min-height:0}
+#kCats{display:flex;gap:6px;flex-wrap:wrap}
+#kCats button.cur{background:var(--hi);color:#211a00;border-color:var(--hi)}
+#kOpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:14px 0;overflow:auto;align-content:start;flex:1}
+.kopt{flex-direction:column;gap:4px;padding:8px;background:var(--panel)}
+.kopt span{font-size:13px;font-weight:700}
+.kopt.cur{border:3px solid var(--hi)}
+.kopt.locked{opacity:.45}.kopt.locked svg{filter:grayscale(1) brightness(.6)}
+.knick{display:flex;gap:8px;flex-wrap:wrap}
+.knick input{flex:1;min-width:160px}
+.kact{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+</style>
+<section class="view" id="chars">
+  <div class="kbar"><h2>Characters</h2><span class="hint">Class</span><input id="kCls" autocomplete="off" aria-label="Class code"><button id="kHome">Home</button></div>
+  <div id="kPick" style="display:flex">
+    <div class="kintro"><p>Hold your card up to the camera, or tap your name.</p><button class="pri" id="kCamBtn">Scan my card</button></div>
+    <p class="hint" id="kMsg"></p>
+    <div id="kCamWrap"><div class="stage" id="kStage"></div></div>
+    <div id="kGrid"></div>
+  </div>
+  <div id="kBuild">
+    <div class="kleft">
+      <div id="kPrev"></div>
+      <p id="kWho"></p>
+      <div id="kNickShow"></div>
+      <div id="kLvl"></div>
+    </div>
+    <div class="kright">
+      <div id="kCats"></div>
+      <div id="kOpts"></div>
+      <label class="f" style="margin-top:0">Nickname</label>
+      <div class="knick"><button id="kNickGen">Random name</button><input id="kNick" maxlength="20" placeholder="or type your own" autocomplete="off"></div>
+      <div class="kact"><button id="kRand">Surprise me</button><span style="flex:1"></span><button id="kCancel">Cancel</button><button class="pri" id="kSave">Save my character</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+/* quiz library + editor */
+.ovl{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:6}
+.ovl.on{display:flex}
+#present.ovon .pfoot{display:none}
+#imp{z-index:7}
+.obar{display:flex;gap:8px;align-items:center;padding:10px 16px;background:rgba(0,0,0,.18);flex-wrap:wrap}
+.obar h2{margin:0;font-size:20px;flex:1;white-space:nowrap}
+.obar input{flex:1;min-width:140px;max-width:360px}
+.obar select{width:auto}
+.obar .etitle{max-width:none;font-size:20px;font-weight:800}
+.obody{flex:1;overflow:auto;padding:16px}
+#libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:8px}
+.qcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.qcard.cur{border-color:var(--hi)}
+.qcard h3{margin:4px 0 0;font-size:19px;line-height:1.2}
+.qcard p{margin:0}
+.qc-top{display:flex;justify-content:space-between;align-items:center}
+.subj{background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.qc-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.qc-act button{min-height:40px;padding:8px 12px;font-size:14px}
+button.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btnlike{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--bg2);border-radius:12px;min-height:46px;padding:12px 18px;font-weight:700;cursor:pointer}
+.btnlike input{display:none}
+.ebody{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0}
+@media(max-width:760px){.ebody{grid-template-columns:1fr;overflow:auto}.eside{max-height:none}}
+.eside{border-right:1px solid var(--line);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#eList{display:flex;flex-direction:column;gap:6px}
+.erow{justify-content:flex-start;text-align:left;gap:10px;padding:10px;min-height:48px;font-weight:600;font-size:14px;background:var(--panel)}
+.erow.cur{border-color:var(--hi);background:var(--bg2)}
+.erow .num{flex:none;width:26px;height:26px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:900}
+.erow .snip{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.erow .tag{font-size:11px;background:var(--bg);border-radius:6px;padding:2px 6px;color:var(--mute)}
+.erow .warn{flex:none;width:20px;height:20px;border-radius:50%;background:var(--bad);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.emain{padding:16px 22px 40px;overflow:auto}
+.eqhead{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.eqhead b{font-size:18px}
+.eqhead button{min-height:40px;padding:8px 12px;font-size:14px}
+.etext{font-weight:700;font-size:22px;line-height:1.3;font-family:inherit;min-height:64px;resize:none}
+.eimg{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+.eimg img{max-height:180px;max-width:100%;border-radius:10px;border:1px solid var(--line)}
+.etype{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.etype button{min-height:40px;padding:8px 14px;font-size:14px}
+.etype button.cur{background:var(--hi);border-color:var(--hi);color:#211a00}
+.eopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:900px){.eopts{grid-template-columns:1fr}}
+.eopt{display:flex;gap:8px;align-items:center;background:var(--c,transparent)}
+.eopt input{font-size:18px;font-weight:700}
+.eltr{flex:none;width:52px;height:52px;padding:0;border-radius:12px;background:var(--c);border:3px solid transparent;color:#fff;font-size:20px;font-weight:900}
+.eltr.ok{border-color:#fff;box-shadow:0 0 0 3px var(--ok)}
+.eltr:disabled{opacity:1}
+.eopt button[data-rmopt]{flex:none;min-height:46px;width:46px;padding:0;font-size:22px}
+.addopt{border-style:dashed}
+.etime{margin-top:14px;justify-content:flex-start}
+.imp textarea{min-height:200px}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.ex>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ex pre{background:var(--bg);border-radius:8px;padding:8px;font-size:13px;overflow:auto;margin:8px 0 0}
+.ai{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ai h3{margin:0 0 10px;font-size:17px}
+.qbody.withimg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+.qimg{max-width:100%;max-height:28vh;border-radius:14px;justify-self:center;background:#fff}
+</style>
 
 <script type="text/plain" id="core">
 // ---------- Card patterns, transcribed from PlickersCards_2up.pdf (version 1, cards 1-40) ----------
@@ -401,10 +607,11 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('cq_'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('cq_'+k, JSON.stringify(v)); }catch(e){} }
 };
-const backendUrl = () => { const u = (store.get('backend','') || BACKEND_DEFAULT || '').trim(); return /^https:\/\//.test(u) ? u : ''; };
+const backendUrl = () => { const u = (store.get('backend','') || BACKEND_DEFAULT || '').trim(); return /^https:\/\//.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)[:\/]/.test(u) ? u : ''; };
+let lastRT = 1000; // last round trip in ms; a fast relay gets polled more often
 async function api(body){
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
-  try{ const r = await fetch(backendUrl(), {method:'POST', body:JSON.stringify(body), signal:ctl.signal}); return await r.json(); }
+  try{ const t0 = performance.now(); const r = await fetch(backendUrl(), {method:'POST', body:JSON.stringify(body), signal:ctl.signal}); const j = await r.json(); lastRT = performance.now() - t0; return j; }
   finally{ clearTimeout(t); }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -419,7 +626,7 @@ onmessage=e=>{const m=e.data;try{const W=m.W,H=m.H;let data;
  if(!gr||gr.length!==W*H)gr=new Uint8Array(W*H);toGray(data,W,H,gr);
  postMessage({found:detect(gr,W,H),W,H});}catch(err){postMessage({error:String(err)});}};`;
 
-function Scanner(stageEl, onAnswer, labelFor){
+function Scanner(stageEl, onAnswer, labelFor, facing = 'environment'){
   stageEl.innerHTML = '<video playsinline muted autoplay></video><canvas></canvas><div class="msg"></div>';
   const vid = stageEl.querySelector('video'), ov = stageEl.querySelector('canvas'), octx = ov.getContext('2d'), msg = stageEl.querySelector('.msg');
   const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently:true});
@@ -438,7 +645,7 @@ function Scanner(stageEl, onAnswer, labelFor){
     for(const f of r.found){
       const p = pending[f.n];
       if(p && p.letter === f.letter && now - p.t < 900){ p.count++; p.t = now; } else pending[f.n] = {letter:f.letter, count:1, t:now};
-      if(pending[f.n].count === 2) onAnswer(f.n, f.letter);
+      if(pending[f.n].count >= 2) onAnswer(f.n, f.letter); // callers ignore repeats
     }
   }
   async function send(){
@@ -480,7 +687,7 @@ function Scanner(stageEl, onAnswer, labelFor){
   }
   return {
     async start(){
-      stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}}});
+      stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:facing}, width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}}});
       vid.srcObject = stream; await vid.play(); running = true; requestAnimationFrame(loop);
       try{ await navigator.wakeLock.request('screen'); }catch(e){}
     },
@@ -542,13 +749,447 @@ function parseRoster(text){
   return r;
 }
 
+
+// pictures saved in Drive come back as "drive:<id>" and are fetched once, then kept on this device
+const IMGC = {};
+function imgSrc(x, onload){
+  const v = x && x.img; if(!v) return ''; if(!v.startsWith('drive:')) return v;
+  const id = v.slice(6);
+  if(IMGC[id] && IMGC[id] !== 'loading') return IMGC[id];
+  if(!IMGC[id]){
+    try{ const c = localStorage.getItem('cq_img_' + id); if(c){ IMGC[id] = c; return c; } }catch(e){}
+    if(!backendUrl()) return '';
+    IMGC[id] = 'loading';
+    api({action:'img', id}).then(r => { if(r && r.ok){ IMGC[id] = r.data; try{ localStorage.setItem('cq_img_' + id, r.data); }catch(e){} if(onload) onload(); } else delete IMGC[id]; }).catch(() => { delete IMGC[id]; });
+  }
+  return '';
+}
+// ============ characters ============
+// av = {b:body, c:colour, e:eyes, m:mouth, h:hat, a:extra} (indices). lvl = level needed to unlock.
+const INK = '#23201f';
+const AV = {
+  b: [
+    {name:'Round', lvl:1, d:'<circle cx="50" cy="64" r="34" fill="C"/>'},
+    {name:'Square', lvl:1, d:'<rect x="17" y="31" width="66" height="66" rx="18" fill="C"/>'},
+    {name:'Bean', lvl:1, d:'<ellipse cx="50" cy="63" rx="28" ry="37" fill="C"/>'},
+    {name:'Pear', lvl:1, d:'<path d="M50 27C70 27 78 48 83 68C88 90 72 99 50 99C28 99 12 90 17 68C22 48 30 27 50 27Z" fill="C"/>'},
+    {name:'Ghost', lvl:2, d:'<path d="M18 62C18 40 32 29 50 29C68 29 82 40 82 62L82 99L71 91L61 99L50 91L39 99L29 91L18 99Z" fill="C"/>'},
+    {name:'Spiky', lvl:4, d:'<path d="M50 24L58 36L71 30L72 44L85 46L78 58L88 68L76 74L80 88L66 86L60 98L50 90L40 98L34 86L20 88L24 74L12 68L22 58L15 46L28 44L29 30L42 36Z" fill="C"/>'}
+  ],
+  c: [
+    {name:'Red', lvl:1, v:'#ff6b6b'},{name:'Orange', lvl:1, v:'#ffa94d'},{name:'Yellow', lvl:1, v:'#ffd43b'},{name:'Green', lvl:1, v:'#69db7c'},
+    {name:'Teal', lvl:1, v:'#38d9a9'},{name:'Sky', lvl:1, v:'#4dabf7'},{name:'Indigo', lvl:1, v:'#748ffc'},{name:'Purple', lvl:1, v:'#da77f2'},
+    {name:'Pink', lvl:1, v:'#f783ac'},{name:'Brown', lvl:1, v:'#b08968'},{name:'Midnight', lvl:3, v:'#3b3f5c'},{name:'Gold', lvl:5, v:'#e6b422'}
+  ],
+  e: [
+    {name:'Dots', lvl:1, d:`<circle cx="39" cy="56" r="5" fill="${INK}"/><circle cx="61" cy="56" r="5" fill="${INK}"/>`},
+    {name:'Big', lvl:1, d:`<circle cx="38" cy="55" r="9" fill="#fff"/><circle cx="62" cy="55" r="9" fill="#fff"/><circle cx="40" cy="56" r="4.5" fill="${INK}"/><circle cx="64" cy="56" r="4.5" fill="${INK}"/>`},
+    {name:'Happy', lvl:1, d:`<path d="M31 58Q38 49 45 58M55 58Q62 49 69 58" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`},
+    {name:'Sleepy', lvl:1, d:`<path d="M31 55Q38 61 45 55M55 55Q62 61 69 55" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`},
+    {name:'Wink', lvl:1, d:`<circle cx="38" cy="55" r="9" fill="#fff"/><circle cx="40" cy="56" r="4.5" fill="${INK}"/><path d="M55 57Q62 50 69 57" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`},
+    {name:'Cyclops', lvl:2, d:`<circle cx="50" cy="54" r="13" fill="#fff"/><circle cx="52" cy="55" r="6" fill="${INK}"/><circle cx="54" cy="52" r="2" fill="#fff"/>`},
+    {name:'Stars', lvl:4, d:`<path d="M38 47L40.5 53L47 53.5L42 57.5L43.5 64L38 60.5L32.5 64L34 57.5L29 53.5L35.5 53Z M62 47L64.5 53L71 53.5L66 57.5L67.5 64L62 60.5L56.5 64L58 57.5L53 53.5L59.5 53Z" fill="${INK}"/>`}
+  ],
+  m: [
+    {name:'Smile', lvl:1, d:`<path d="M40 73Q50 83 60 73" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`},
+    {name:'Grin', lvl:1, d:`<path d="M37 71Q50 89 63 71Z" fill="#5a1f1f"/><path d="M39 72L61 72L60 75L40 75Z" fill="#fff"/>`},
+    {name:'Oh', lvl:1, d:'<ellipse cx="50" cy="76" rx="5" ry="6.5" fill="#5a1f1f"/>'},
+    {name:'Tongue', lvl:1, d:`<path d="M40 72Q50 82 60 72" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M47 77Q50 86 55 77Z" fill="#ff8fa3"/>`},
+    {name:'Flat', lvl:1, d:`<path d="M42 75L58 75" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`},
+    {name:'Fangs', lvl:3, d:`<path d="M39 72Q50 82 61 72" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M43 75L45.5 81L48 76.5Z M52 76.5L54.5 81L57 75Z" fill="#fff"/>`}
+  ],
+  h: [
+    {name:'None', lvl:1, d:''},
+    {name:'Cap', lvl:1, d:'<path d="M28 36Q50 10 72 36Z" fill="#1c7ed6"/><path d="M60 34Q80 33 86 38L64 38Z" fill="#1864ab"/>'},
+    {name:'Beanie', lvl:1, d:'<path d="M27 38Q50 6 73 38Z" fill="#e8590c"/><rect x="25" y="34" width="50" height="8" rx="4" fill="#d9480f"/><circle cx="50" cy="15" r="6" fill="#fff"/>'},
+    {name:'Party', lvl:1, d:'<path d="M38 36L50 4L62 36Z" fill="#f06595"/><path d="M42 26L58 26M46 16L54 16" stroke="#fff" stroke-width="3"/><circle cx="50" cy="5" r="4" fill="#ffd43b"/>'},
+    {name:'Headphones', lvl:1, d:'<path d="M20 58Q20 22 50 22Q80 22 80 58" stroke="#343a40" stroke-width="6" fill="none"/><rect x="12" y="50" width="12" height="20" rx="5" fill="#495057"/><rect x="76" y="50" width="12" height="20" rx="5" fill="#495057"/>'},
+    {name:'Propeller', lvl:2, d:'<path d="M30 36Q50 16 70 36Z" fill="#ffd43b"/><path d="M30 36Q50 16 50 24Z" fill="#fa5252"/><rect x="48.5" y="10" width="3" height="12" fill="#495057"/><path d="M34 10Q50 4 50 11Q50 18 34 12Z M66 10Q50 4 50 11Q50 18 66 12Z" fill="#4dabf7"/>'},
+    {name:'Crown', lvl:3, d:'<path d="M30 38L30 18L40 28L50 12L60 28L70 18L70 38Z" fill="#fcc419" stroke="#e67700" stroke-width="2"/><circle cx="50" cy="30" r="3" fill="#e03131"/>'},
+    {name:'Wizard', lvl:5, d:'<path d="M24 38L52 0L76 38Z" fill="#5f3dc4"/><ellipse cx="50" cy="37" rx="30" ry="5" fill="#4c2ba8"/><path d="M48 16L50 21L55 21L51 24L53 29L48 26L44 29L45 24L41 21L46 21Z" fill="#ffd43b"/>'}
+  ],
+  a: [
+    {name:'None', lvl:1, d:''},
+    {name:'Cheeks', lvl:1, d:'<ellipse cx="30" cy="68" rx="6" ry="4" fill="#ff8787" opacity=".7"/><ellipse cx="70" cy="68" rx="6" ry="4" fill="#ff8787" opacity=".7"/>'},
+    {name:'Glasses', lvl:1, d:`<circle cx="38" cy="55" r="10" fill="none" stroke="${INK}" stroke-width="3"/><circle cx="62" cy="55" r="10" fill="none" stroke="${INK}" stroke-width="3"/><path d="M48 55L52 55" stroke="${INK}" stroke-width="3"/>`},
+    {name:'Bow tie', lvl:1, d:'<path d="M50 90L38 83L38 97Z M50 90L62 83L62 97Z" fill="#e03131"/><circle cx="50" cy="90" r="3.5" fill="#c92a2a"/>'},
+    {name:'Scarf', lvl:1, d:'<path d="M24 84Q50 96 76 84L76 92Q50 104 24 92Z" fill="#37b24d"/><rect x="60" y="90" width="9" height="16" rx="3" fill="#2f9e44"/>'},
+    {name:'Star badge', lvl:2, d:'<path d="M70 78L72.5 84L79 84.5L74 88.5L75.5 95L70 91.5L64.5 95L66 88.5L61 84.5L67.5 84Z" fill="#ffd43b" stroke="#e67700" stroke-width="1.5"/>'},
+    {name:'Shades', lvl:3, d:`<path d="M27 50L48 50L46 61Q37 65 29 60Z M52 50L73 50L71 60Q63 65 54 61Z" fill="${INK}"/><path d="M48 52L52 52" stroke="${INK}" stroke-width="3"/>`},
+    {name:'Cape', lvl:4, back:true, d:'<path d="M26 50L14 106L86 106L74 50Z" fill="#c92a2a"/>'}
+  ]
+};
+const AV_CATS = [['b','Body'],['c','Colour'],['e','Eyes'],['m','Mouth'],['h','Hat'],['a','Extra']];
+const DEFAULT_AV = {b:0, c:5, e:0, m:0, h:0, a:0};
+const GREY_AV = {b:0, c:-1, e:0, m:4, h:0, a:0};
+function shade(hex, f){ const n = parseInt(hex.slice(1), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return '#' + [16,8,0].map(s => ch(s).toString(16).padStart(2,'0')).join(''); }
+function avatarSVG(av, size, extraClass){
+  av = av || GREY_AV;
+  const pick = (k) => AV[k][Math.max(0, Math.min(AV[k].length - 1, av[k] | 0))];
+  const col = av.c < 0 ? '#8a9690' : pick('c').v;
+  const acc = pick('a');
+  return `<svg class="av ${extraClass || ''}" viewBox="0 0 100 110" width="${size}" height="${size * 1.1}" aria-hidden="true">
+    ${acc.back ? acc.d : ''}
+    <ellipse cx="37" cy="101" rx="9" ry="5" fill="${shade(col, .72)}"/><ellipse cx="63" cy="101" rx="9" ry="5" fill="${shade(col, .72)}"/>
+    ${pick('b').d.replace('fill="C"', `fill="${col}"`)}
+    <ellipse cx="50" cy="80" rx="17" ry="12" fill="#fff" opacity=".22"/>
+    ${pick('e').d}${pick('m').d}${acc.back ? '' : acc.d}${pick('h').d}
+  </svg>`;
+}
+// levels: L2 at 100 XP, L3 at 300, L4 at 600, L5 at 1000 …
+const levelOf = xp => { let L = 1; while(50 * L * (L + 1) <= (xp || 0)) L++; return L; };
+const xpForLevel = L => 50 * (L - 1) * L;
+const NICK_A = ['Speedy','Clever','Brave','Sunny','Cosmic','Mighty','Jolly','Swift','Lucky','Fuzzy','Zippy','Bouncy','Sparkly','Turbo','Chill','Epic','Rocket','Golden','Thunder','Happy'];
+const NICK_B = ['Koala','Quokka','Wombat','Dingo','Emu','Numbat','Possum','Gecko','Penguin','Dolphin','Kookaburra','Echidna','Platypus','Galah','Bilby','Turtle','Kangaroo','Cockatoo','Seal','Wallaby'];
+const randomNick = () => NICK_A[Math.floor(Math.random() * NICK_A.length)] + ' ' + NICK_B[Math.floor(Math.random() * NICK_B.length)];
+const isGenNick = s => { const p = String(s || '').split(' '); return p.length === 2 && NICK_A.includes(p[0]) && NICK_B.includes(p[1]); };
+
+// ============ quiz library ============
+// Quizzes live on this device and in your Google Sheet, so every device sees them.
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const SUBJECTS = ['Reading','Writing','Spelling','Maths','Science','HASS','Health','Fun quiz','Other'];
+let LIB = store.get('quizzes', null);
+if(!Array.isArray(LIB)){
+  // first run: turn the old text box (or the sample) into the first saved quiz
+  const q = parseQuiz(store.get('quiz', SAMPLE_QUIZ));
+  q.questions.forEach(x => { x.poll = x.correct < 0; x.img = ''; x.time = 0; });
+  LIB = [{id:uid(), title:q.title, subject:store.get('subject','Maths'), updated:Date.now(), questions:q.questions, sample:store.get('quiz', null) == null}];
+  store.set('quizzes', LIB);
+}
+let libWarn = '';
+function libSaveLocal(){
+  try{ localStorage.setItem('cq_quizzes', JSON.stringify(LIB)); libWarn = ''; }
+  catch(e){ libWarn = 'This device is out of storage space. Remove some pictures or old quizzes.'; }
+}
+const liveQuizzes = () => LIB.filter(q => !q.deleted).sort((a, b) => b.updated - a.updated);
+const getQuiz = id => LIB.find(q => q.id === id && !q.deleted);
+let libRemote = null; // null = unknown, true = relay stores quizzes, false = this device only
+const pushT = {};
+function libTouch(q){
+  q.updated = Date.now(); delete q.sample; libSaveLocal();
+  if(libRemote === false || !backendUrl() || q.sample) return;
+  clearTimeout(pushT[q.id]);
+  pushT[q.id] = setTimeout(() => api({action:'quizSave', cls:CLS, quiz:q}).then(r => { if(r && r.ok) libRemote = true; }).catch(() => {}), 2000);
+}
+async function libSync(){
+  if(!backendUrl()){ libRemote = false; return; }
+  try{
+    const r = await api({action:'quizList', cls:CLS});
+    if(!r || !r.ok || !Array.isArray(r.quizzes)){ libRemote = false; return; }
+    libRemote = true;
+    if(r.quizzes.some(s => !s.deleted)) LIB = LIB.filter(q => !q.sample); // a new device: drop the built-in sample, use the shared quizzes
+    const byId = new Map(LIB.map(q => [q.id, q]));
+    for(const s of r.quizzes){ const l = byId.get(s.id); if(!l || (s.updated || 0) > (l.updated || 0)) byId.set(s.id, s); }
+    const serverIds = new Map(r.quizzes.map(s => [s.id, s.updated || 0]));
+    LIB = [...byId.values()]; libSaveLocal();
+    for(const q of LIB) if(!q.sample && (!serverIds.has(q.id) || serverIds.get(q.id) < q.updated)) api({action:'quizSave', cls:CLS, quiz:q}).catch(() => {});
+  }catch(e){ /* offline: keep local */ }
+}
+function newQuestion(){ return {text:'', opts:['', '', '', ''], correct:-1, poll:false, img:'', time:0}; }
+function quizToText(q){
+  return [`Title: ${q.title}`, ...q.questions.map(x => [`? ${x.text}`, ...x.opts.map((o, i) => `${x.correct === i ? '*' : ''}${L[i]} ${o}`)].join('\n'))].join('\n');
+}
+const qType = x => x.poll ? 'poll' : (x.opts.length === 2 && /^true$/i.test(x.opts[0]) && /^false$/i.test(x.opts[1])) ? 'tf' : 'mc';
+function qProblems(x){
+  const p = [];
+  if(!x.text.trim() && !x.img) p.push('no question');
+  if(x.opts.filter(o => o.trim()).length < 2) p.push('needs 2 answers');
+  if(!x.poll && x.correct < 0) p.push('no correct answer marked');
+  return p;
+}
+
+// ---------- import: spreadsheet rows, Kahoot sheets, numbered lists, the ?/* format ----------
+function parseAny(text){
+  text = text.replace(/\r/g, '');
+  const lines = text.split('\n').filter(l => l.trim());
+  const tabRows = lines.filter(l => l.includes('\t')).length;
+  if(tabRows >= Math.max(1, lines.length * 0.6)) return parseRows(lines.map(l => l.split('\t')));
+  if(/^[^,\n]+,[^,\n]+,[^,\n]+/.test(lines[0] || '') && !/^\s*(\?|\d+[.)]|q\d)/i.test(lines[0])) return parseRows(lines.map(csvSplit));
+  return parseLoose(lines);
+}
+function csvSplit(line){
+  const out = []; let cur = '', q = false;
+  for(let i = 0; i < line.length; i++){
+    const c = line[i];
+    if(q){ if(c === '"' && line[i+1] === '"'){ cur += '"'; i++; } else if(c === '"') q = false; else cur += c; }
+    else if(c === '"') q = true; else if(c === ','){ out.push(cur); cur = ''; } else cur += c;
+  }
+  out.push(cur); return out;
+}
+function parseRows(rows){
+  // Question | Answer 1-4 | (Time) | Correct  — works for Kahoot's template and most spreadsheets
+  const quiz = {title:'Imported quiz', questions:[]};
+  for(const raw of rows){
+    const c = raw.map(s => String(s || '').trim());
+    if(!c[0] || /^(question|questions|q)$/i.test(c[0]) || /^question\s*-/i.test(c[0])) continue;
+    let correctCol = -1, time = 0;
+    for(let k = c.length - 1; k >= 2; k--){ if(/^([A-Da-d]|[1-4])(\s*,\s*([A-Da-d]|[1-4]))*$/.test(c[k])){ correctCol = k; break; } }
+    let optsEnd = correctCol > 0 ? correctCol : c.length;
+    const tCol = c.slice(1, optsEnd).findIndex(v => /^\d{2,3}$/.test(v) && +v >= 5);
+    if(tCol >= 0 && tCol + 1 >= 3){ time = +c[tCol + 1]; optsEnd = Math.min(optsEnd, tCol + 1); }
+    const opts = c.slice(1, Math.min(optsEnd, 5)).filter(o => o !== '');
+    if(opts.length < 2) continue;
+    let correct = -1;
+    if(correctCol > 0){ const v = c[correctCol].split(',')[0].trim().toUpperCase(); correct = /[A-D]/.test(v) ? L.indexOf(v) : (+v - 1); if(correct >= opts.length) correct = -1; }
+    else { const k = opts.findIndex(o => o.startsWith('*')); if(k >= 0){ opts[k] = opts[k].slice(1).trim(); correct = k; } }
+    quiz.questions.push({text:c[0], opts, correct, img:'', time:[10,20,30,45,60,90].includes(time) ? time : 0});
+  }
+  return quiz;
+}
+function parseLoose(lines){
+  const quiz = {title:'Imported quiz', questions:[]}; let cur = null;
+  const push = t => { cur = {text:t, opts:[], correct:-1, img:'', time:0}; quiz.questions.push(cur); };
+  for(const raw of lines){
+    const line = raw.trim(); let m;
+    if((m = line.match(/^title\s*:\s*(.+)$/i))){ quiz.title = m[1]; continue; }
+    if((m = line.match(/^(?:answer|correct|ans)\s*[:=-]\s*\(?([A-Da-d]|true|false)\)?\b/i)) && cur){
+      const v = m[1].toUpperCase();
+      if(v === 'TRUE' || v === 'FALSE'){ if(cur.opts.length === 0) cur.opts = ['True', 'False']; cur.correct = v === 'TRUE' ? 0 : 1; }
+      else cur.correct = L.indexOf(v);
+      continue;
+    }
+    if((m = line.match(/^(\*?)\s*\(?([A-Da-d])[).:\-]\s*(.+?)\s*(\*|✓|✔|\(correct\))?$/i)) && cur && cur.opts.length < 4 && L.indexOf(m[2].toUpperCase()) === cur.opts.length){
+      if(m[1] || m[4]) cur.correct = cur.opts.length;
+      cur.opts.push(m[3].trim()); continue;
+    }
+    if((m = line.match(/^(\*?)\s*([A-Da-d])\s+(.+)$/)) && cur && cur.opts.length < 4 && L.indexOf(m[2].toUpperCase()) === cur.opts.length && line.startsWith('?') === false){
+      if(m[1]) cur.correct = cur.opts.length;
+      cur.opts.push(m[3].trim()); continue;
+    }
+    if(line.startsWith('?')){ push(line.slice(1).trim()); continue; }
+    if((m = line.match(/^(?:q(?:uestion)?\s*)?\d{1,3}\s*[.):]\s*(.+)$/i))){ push(m[1]); continue; }
+    if(cur && !cur.opts.length) cur.text += ' ' + line;
+    else push(line); // a new question without a number
+  }
+  quiz.questions = quiz.questions.filter(q => q.opts.length >= 2);
+  return quiz;
+}
+
+// ---------- pictures: resize so quizzes stay small ----------
+function shrinkImage(file){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => rej(new Error('not an image'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ---------- library screen ----------
+const LV = {view:null, editId:null, sel:0, delArm:null, search:''};
+function openLibrary(){ $('present').classList.add('ovon'); LV.view = 'lib'; $('lib').classList.add('on'); $('edit').classList.remove('on'); renderLib(); libSync().then(() => { if(LV.view === 'lib') renderLib(); }); }
+function closeOverlays(){ $('present').classList.remove('ovon'); LV.view = null; $('lib').classList.remove('on'); $('edit').classList.remove('on'); $('imp').classList.remove('on'); }
+function renderLib(){
+  const s = LV.search.toLowerCase();
+  const list = liveQuizzes().filter(q => !s || q.title.toLowerCase().includes(s) || (q.subject || '').toLowerCase().includes(s));
+  $('libGrid').innerHTML = list.map(q => `<div class="qcard ${P && P.quizId === q.id ? 'cur' : ''}">
+      <div class="qc-top"><span class="subj">${esc(q.subject || 'Other')}</span>${P && P.quizId === q.id ? '<span class="hint">In use</span>' : ''}</div>
+      <h3>${esc(q.title || 'Untitled quiz')}</h3>
+      <p class="hint">${q.questions.length} question${q.questions.length === 1 ? '' : 's'} · edited ${new Date(q.updated).toLocaleDateString('en-AU')}</p>
+      <div class="qc-act"><button class="pri" data-use="${q.id}">Use</button><button data-edit="${q.id}">Edit</button><button data-dup="${q.id}">Copy</button>
+      <button data-del="${q.id}" class="${LV.delArm === q.id ? 'danger' : ''}">${LV.delArm === q.id ? 'Tap to delete' : 'Delete'}</button></div></div>`).join('')
+    || `<p class="hint">${s ? 'No quizzes match.' : 'No quizzes yet. Make one or import one.'}</p>`;
+  $('libNote').textContent = libWarn || (libRemote ? 'Saved in your Google Sheet: these quizzes show up on any device.' : backendUrl() ? 'Saved on this device. (Update the Apps Script to share quizzes between devices.)' : 'Saved on this device.');
+}
+function useQuiz(id){
+  const q = getQuiz(id); if(!q) return;
+  P.quizId = id; store.set('quizId', id); P.quiz = q;
+  if(q.subject){ P.subject = q.subject; store.set('subject', P.subject); $('subject').value = P.subject; if(P.subject === 'Fun quiz'){ P.evidence = false; $('evidence').checked = false; store.set('evidence', false); } }
+  closeOverlays(); newSession(); render(); poll(true);
+}
+function createQuiz(from){
+  const q = Object.assign({id:uid(), title:'New quiz', subject:P ? P.subject : 'Maths', updated:Date.now(), questions:[newQuestion()]}, from || {});
+  LIB.push(q); libTouch(q); return q;
+}
+
+// ---------- editor ----------
+function openEditor(id, sel = 0){
+  $('present').classList.add('ovon'); LV.view = 'edit'; LV.editId = id; LV.sel = sel;
+  $('lib').classList.remove('on'); $('edit').classList.add('on');
+  const q = getQuiz(id);
+  $('eTitle').value = q.title; $('eSubject').innerHTML = SUBJECTS.map(s => `<option ${s === q.subject ? 'selected' : ''}>${s}</option>`).join('');
+  renderEditList(); renderEditQ();
+}
+const EQ = () => getQuiz(LV.editId);
+function renderEditList(){
+  const q = EQ();
+  $('eList').innerHTML = q.questions.map((x, i) => {
+    const pr = qProblems(x);
+    return `<button class="erow ${i === LV.sel ? 'cur' : ''}" data-i="${i}"><span class="num">${i + 1}</span>
+      <span class="snip">${esc(x.text || (x.img ? '(picture)' : 'Empty question'))}</span>${x.img ? '<span class="tag">pic</span>' : ''}
+      ${pr.length ? '<span class="warn" title="' + esc(pr.join(', ')) + '">!</span>' : x.poll ? '<span class="tag">poll</span>' : ''}</button>`;
+  }).join('');
+  $('eCount').textContent = `${q.questions.length} question${q.questions.length === 1 ? '' : 's'}`;
+}
+function renderEditQ(){
+  const q = EQ(); if(!q.questions.length){ q.questions.push(newQuestion()); }
+  LV.sel = Math.max(0, Math.min(LV.sel, q.questions.length - 1));
+  const x = q.questions[LV.sel], t = qType(x);
+  $('eQ').innerHTML = `
+    <div class="eqhead"><b>Question ${LV.sel + 1}</b><span style="flex:1"></span>
+      <button data-a="up" ${LV.sel === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button data-a="down" ${LV.sel === q.questions.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+      <button data-a="dupq">Duplicate</button><button data-a="delq" class="${LV.delArm === 'q' ? 'danger' : ''}">${LV.delArm === 'q' ? 'Tap to delete' : 'Delete'}</button></div>
+    <textarea id="eText" class="etext" rows="2" placeholder="Type the question… (you can paste a picture here too)">${esc(x.text)}</textarea>
+    <div class="eimg">${x.img ? `<img src="${imgSrc(x, () => LV.view === 'edit' && renderEditQ())}" alt=""><button data-a="rmimg">Remove picture</button>` : `<label class="btnlike">Add picture<input type="file" accept="image/*" id="eImgIn"></label><span class="hint">or paste a screenshot</span>`}</div>
+    <div class="etype">${[['mc','Multiple choice'],['tf','True / False'],['poll','Poll (no right answer)']].map(([k, l]) => `<button data-type="${k}" class="${t === k ? 'cur' : ''}">${l}</button>`).join('')}</div>
+    <div class="eopts">${x.opts.map((o, i) => `<div class="eopt">
+        <button class="eltr ${x.correct === i ? 'ok' : ''}" data-correct="${i}" style="--c:${COL[L[i]]}" aria-label="Mark ${L[i]} correct" ${t === 'poll' ? 'disabled' : ''}>${x.correct === i ? '✓' : L[i]}</button>
+        <input data-opt="${i}" value="${esc(o)}" placeholder="Answer ${L[i]}" ${t === 'tf' ? 'readonly' : ''}>
+        ${t !== 'tf' && x.opts.length > 2 ? `<button data-rmopt="${i}" aria-label="Remove answer ${L[i]}">×</button>` : ''}</div>`).join('')}
+      ${t !== 'tf' && x.opts.length < 4 ? '<button data-a="addopt" class="addopt">+ Add answer</button>' : ''}
+    </div>
+    <p class="hint">${t === 'poll' ? 'Polls collect opinions: no answer is marked right.' : x.correct < 0 ? '<b style="color:var(--hi)">Tap a letter to mark the correct answer.</b>' : 'Tap a different letter to change the correct answer.'}</p>
+    <div class="row etime"><label for="eTime" style="flex:none;font-weight:700">Timer</label>
+      <select id="eTime" style="flex:none;width:auto">${[[0,'Use session setting'],[10,'10 s'],[20,'20 s'],[30,'30 s'],[45,'45 s'],[60,'60 s'],[90,'90 s']].map(([v, l]) => `<option value="${v}" ${(+x.time || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  const ta = $('eText'); autosize(ta);
+  ta.oninput = () => { x.text = ta.value; autosize(ta); libTouch(q); renderEditList(); };
+  $('eQ').querySelectorAll('[data-opt]').forEach(inp => inp.oninput = () => { x.opts[+inp.dataset.opt] = inp.value; libTouch(q); renderEditList(); });
+  $('eTime').onchange = () => { x.time = +$('eTime').value; libTouch(q); };
+  const fi = $('eImgIn'); if(fi) fi.onchange = async () => { if(fi.files[0]) await setImg(x, q, fi.files[0]); };
+}
+function autosize(t){ t.style.height = 'auto'; t.style.height = Math.min(260, t.scrollHeight + 2) + 'px'; }
+async function setImg(x, q, file){
+  try{ x.img = await shrinkImage(file); libTouch(q); renderEditQ(); renderEditList(); }catch(e){}
+}
+function editAction(a){
+  const q = EQ(), x = q.questions[LV.sel];
+  if(a !== 'delq') LV.delArm = null;
+  if(a === 'up' && LV.sel > 0){ [q.questions[LV.sel - 1], q.questions[LV.sel]] = [x, q.questions[LV.sel - 1]]; LV.sel--; }
+  else if(a === 'down' && LV.sel < q.questions.length - 1){ [q.questions[LV.sel + 1], q.questions[LV.sel]] = [x, q.questions[LV.sel + 1]]; LV.sel++; }
+  else if(a === 'dupq'){ q.questions.splice(LV.sel + 1, 0, JSON.parse(JSON.stringify(x))); LV.sel++; }
+  else if(a === 'delq'){ if(LV.delArm !== 'q'){ LV.delArm = 'q'; renderEditQ(); return; } LV.delArm = null; q.questions.splice(LV.sel, 1); if(!q.questions.length) q.questions.push(newQuestion()); }
+  else if(a === 'rmimg') x.img = '';
+  else if(a === 'addopt' && x.opts.length < 4) x.opts.push('');
+  else if(a === 'addq'){ q.questions.splice(LV.sel + 1, 0, newQuestion()); LV.sel++; }
+  libTouch(q); renderEditList(); renderEditQ();
+  if(a === 'addq' || a === 'dupq') setTimeout(() => $('eText') && $('eText').focus(), 0);
+}
+
+// ---------- import ----------
+let IMP = null;
+function openImport(target){ IMP = {target, parsed:null}; $('impText').value = ''; $('impMsg').textContent = ''; $('impAdd').style.display = target ? '' : 'none'; $('imp').classList.add('on'); impPreview(); setTimeout(() => $('impText').focus(), 0); }
+function impPreview(){
+  const t = $('impText').value.trim();
+  IMP.parsed = t ? parseAny(t) : null;
+  const n = IMP.parsed ? IMP.parsed.questions.length : 0, polls = n ? IMP.parsed.questions.filter(q => q.correct < 0).length : 0;
+  $('impMsg').textContent = !t ? '' : n ? `Found ${n} question${n === 1 ? '' : 's'}${polls ? ` · ${polls} with no correct answer marked (you can tap the right answer after importing, or make them polls)` : ''}.` : 'No questions found yet. Check the examples below.';
+  $('impNew').disabled = $('impAdd').disabled = !n;
+}
+const AI_PROMPT = (topic, n, yr) => `Write ${n} multiple-choice quiz questions about ${topic || '[TOPIC]'} for Year ${yr} students in Western Australia.
+
+Use exactly this format and nothing else:
+
+Title: ${topic || '[TOPIC]'}
+? Question text
+A answer
+*B correct answer
+C answer
+D answer
+
+Rules:
+- 4 answers per question, exactly one correct answer, marked with * at the start of its line
+- Mix up which letter is correct
+- Keep each question short enough to read on a projector
+- Use Australian spelling`;
+
+function libInit(){
+  $('libSearch').oninput = () => { LV.search = $('libSearch').value; renderLib(); };
+  $('libClose').onclick = closeOverlays;
+  $('libNew').onclick = () => { const q = createQuiz(); openEditor(q.id); setTimeout(() => { $('eTitle').select(); }, 0); };
+  $('libImport').onclick = () => openImport(null);
+  $('libGrid').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.use) useQuiz(b.dataset.use);
+    else if(b.dataset.edit) openEditor(b.dataset.edit);
+    else if(b.dataset.dup){ const o = getQuiz(b.dataset.dup); const c = createQuiz(JSON.parse(JSON.stringify({title:o.title + ' (copy)', subject:o.subject, questions:o.questions}))); LV.delArm = null; renderLib(); }
+    else if(b.dataset.del){ if(LV.delArm !== b.dataset.del){ LV.delArm = b.dataset.del; renderLib(); return; }
+      const q = getQuiz(b.dataset.del); q.deleted = true; q.questions = []; libTouch(q); LV.delArm = null;
+      if(P.quizId === q.id){ const f = liveQuizzes()[0] || createQuiz(); P.quizId = f.id; P.quiz = f; store.set('quizId', f.id); render(); }
+      renderLib(); }
+  };
+  $('eBack').onclick = () => { openLibrary(); };
+  $('eUse').onclick = () => useQuiz(LV.editId);
+  $('eTitle').oninput = () => { const q = EQ(); q.title = $('eTitle').value; libTouch(q); if(P.quizId === q.id) render(); };
+  $('eSubject').onchange = () => { const q = EQ(); q.subject = $('eSubject').value; libTouch(q); };
+  $('eList').onclick = e => { const b = e.target.closest('[data-i]'); if(!b) return; LV.sel = +b.dataset.i; LV.delArm = null; renderEditList(); renderEditQ(); };
+  $('eAdd').onclick = () => editAction('addq');
+  $('eImport').onclick = () => openImport(LV.editId);
+  $('eCopy').onclick = async () => { try{ await navigator.clipboard.writeText(quizToText(EQ())); $('eCopy').textContent = 'Copied'; setTimeout(() => $('eCopy').textContent = 'Copy as text', 1500); }catch(err){} };
+  $('eQ').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b || b.disabled) return;
+    const q = EQ(), x = q.questions[LV.sel];
+    if(b.dataset.a) return editAction(b.dataset.a);
+    if(b.dataset.correct != null){ x.correct = +b.dataset.correct; LV.delArm = null; libTouch(q); renderEditQ(); renderEditList(); return; }
+    if(b.dataset.rmopt != null){ const i = +b.dataset.rmopt; x.opts.splice(i, 1); if(x.correct === i) x.correct = -1; else if(x.correct > i) x.correct--; libTouch(q); renderEditQ(); renderEditList(); return; }
+    if(b.dataset.type){
+      const t = b.dataset.type;
+      const wasTF = qType(x) === 'tf';
+      if(t === 'tf'){ x.poll = false; x.opts = ['True', 'False']; if(x.correct > 1) x.correct = -1; }
+      else if(t === 'poll'){ x.poll = true; x.correct = -1; if(wasTF) x.opts = ['', '', '', '']; }
+      else { x.poll = false; if(wasTF) { x.opts = ['', '', '', '']; x.correct = -1; } }
+      libTouch(q); renderEditQ(); renderEditList();
+    }
+  });
+  $('eQ').addEventListener('paste', async e => {
+    const item = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
+    if(!item) return; e.preventDefault(); const q = EQ(); await setImg(q.questions[LV.sel], q, item.getAsFile());
+  });
+  // import
+  $('impText').oninput = impPreview;
+  $('impFile').onchange = async () => { const f = $('impFile').files[0]; if(!f) return; $('impText').value = await f.text(); impPreview(); $('impFile').value = ''; };
+  $('impClose').onclick = () => $('imp').classList.remove('on');
+  $('impNew').onclick = () => { const p = IMP.parsed; const q = createQuiz({title:p.title, questions:p.questions}); $('imp').classList.remove('on'); openEditor(q.id); };
+  $('impAdd').onclick = () => { const q = getQuiz(IMP.target); if(!q) return; const blank = q.questions.length === 1 && !q.questions[0].text && !q.questions[0].opts.some(o => o);
+    if(blank) q.questions = []; const start = q.questions.length; q.questions.push(...IMP.parsed.questions); libTouch(q); $('imp').classList.remove('on'); openEditor(q.id, start); };
+  $('aiCopy').onclick = async () => { const txt = AI_PROMPT($('aiTopic').value.trim(), $('aiN').value, $('aiYr').value);
+    try{ await navigator.clipboard.writeText(txt); $('aiMsg').textContent = 'Prompt copied. Paste it into Claude (or any AI), then paste the reply into the box above.'; }catch(err){ $('aiMsg').textContent = txt; } };
+}
+
+// ============ class data (characters, nicknames, XP) ============
+// Stored on the relay so the kiosk iPad and the projector share it. Without a relay it stays on this device.
+let CLS = store.get('cls', 'room11');
+const blankClass = () => ({names:{}, st:{}, sids:[]});
+function applyClassOp(d, action, p){
+  d.names = d.names || {}; d.st = d.st || {}; d.sids = d.sids || [];
+  if(action === 'setNames') d.names = p.names || {};
+  else if(action === 'saveStudent'){
+    const s = d.st[p.n] || (d.st[p.n] = {xp:0});
+    if(p.s.av) s.av = p.s.av;
+    if(typeof p.s.nk === 'string' && p.s.nk !== s.nk){ s.nk = p.s.nk.slice(0, 24); s.nkOk = !!p.s.gen; }
+  }
+  else if(action === 'approve'){ const s = d.st[p.n]; if(s){ if(p.ok) s.nkOk = true; else { s.nk = ''; s.nkOk = false; } } }
+  else if(action === 'addXP'){
+    if(!d.sids.includes(p.sid)){
+      for(const [n, x] of Object.entries(p.awards || {})){ const s = d.st[n] || (d.st[n] = {xp:0}); s.xp = (s.xp || 0) + (x | 0); }
+      d.sids = d.sids.concat(p.sid).slice(-50);
+    }
+  }
+  return d;
+}
+async function classOp(action, p = {}){
+  if(backendUrl()){
+    const r = await api(Object.assign({action, cls:CLS}, p));
+    if(r && r.ok && r.data){ store.set('classcache_' + CLS, r.data); return r.data; }
+    throw new Error((r && r.error) || 'relay error');
+  }
+  const d = store.get('class_' + CLS, blankClass());
+  if(action !== 'getClass'){ applyClassOp(d, action, p); store.set('class_' + CLS, d); }
+  return d;
+}
+
 // ============ routing ============
 function show(id){ document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id)); }
 $('goPresent').onclick = () => { location.hash = 'present'; route(); };
 $('goScan').onclick = () => { location.hash = 'scan'; route(); };
+$('goChars').onclick = () => { location.hash = 'characters'; route(); };
 function route(){
   const h = location.hash.slice(1);
-  if(h === 'present') startPresenter(); else if(h === 'scan') startScanner(); else show('home');
+  if(h === 'present') startPresenter(); else if(h === 'scan') startScanner(); else if(h === 'characters') startKiosk(); else show('home');
 }
 
 // ============ PRESENTER ============
@@ -556,67 +1197,112 @@ let P = null;
 function startPresenter(){
   show('present'); if(P) return;
   P = {
-    quizText: store.get('quiz', SAMPLE_QUIZ), rosterText: store.get('roster', SAMPLE_ROSTER),
+    rosterText: store.get('roster', SAMPLE_ROSTER),
     subject: store.get('subject', 'Maths'), evidence: store.get('evidence', true), timer: store.get('timer', 0),
+    useNicks: store.get('useNicks', true), prof: store.get('classcache_' + CLS, store.get('class_' + CLS, blankClass())),
     code: '', sid: '', phase: 'lobby', i: 0, answers: {}, scannerAt: 0, linkOK: null, showNames: false,
-    tEnd: 0, local: null, polling: false
+    tEnd: 0, local: null, polling: false, shown: new Set(), endView: 'podium'
   };
-  P.quiz = parseQuiz(P.quizText); P.roster = parseRoster(P.rosterText);
+  P.quizId = getQuiz(store.get('quizId', '')) ? store.get('quizId', '') : liveQuizzes()[0].id;
+  P.quiz = getQuiz(P.quizId); P.roster = parseRoster(P.rosterText);
+  libInit(); libSync().then(() => { if(P.phase !== 'lobby') return; const q = getQuiz(P.quizId) || liveQuizzes()[0] || createQuiz(); if(q !== P.quiz){ P.quiz = q; P.quizId = q.id; store.set('quizId', q.id); render(); } });
   newSession();
-  // setup drawer
-  $('quizText').value = P.quizText; $('rosterText').value = P.rosterText; $('subject').value = P.subject;
+  $('rosterText').value = P.rosterText; $('subject').value = P.subject;
   $('evidence').checked = P.evidence; $('timer').value = String(P.timer); $('backend').value = store.get('backend','') || BACKEND_DEFAULT;
+  $('clsCode').value = CLS; $('useNicks').checked = P.useNicks;
   checkSetup();
-  $('quizText').oninput = () => { P.quizText = $('quizText').value; store.set('quiz', P.quizText); P.quiz = parseQuiz(P.quizText); checkSetup(); render(); };
-  $('rosterText').oninput = () => { P.rosterText = $('rosterText').value; store.set('roster', P.rosterText); P.roster = parseRoster(P.rosterText); checkSetup(); render(); };
+  let namesT = null;
+  const pushNames = () => { clearTimeout(namesT); namesT = setTimeout(() => classOp('setNames', {names:P.roster}).then(d => { P.prof = d; render(); }).catch(() => {}), 800); };
+  $('rosterText').oninput = () => { P.rosterText = $('rosterText').value; store.set('roster', P.rosterText); P.roster = parseRoster(P.rosterText); checkSetup(); render(); pushNames(); };
   $('subject').onchange = () => { P.subject = $('subject').value; store.set('subject', P.subject); if(P.subject === 'Fun quiz'){ $('evidence').checked = P.evidence = false; store.set('evidence', false); } render(); };
   $('evidence').onchange = () => { P.evidence = $('evidence').checked; store.set('evidence', P.evidence); render(); };
   $('timer').onchange = () => { P.timer = +$('timer').value; store.set('timer', P.timer); };
-  $('backend').onchange = () => { store.set('backend', $('backend').value.trim()); poll(); };
+  $('useNicks').onchange = () => { P.useNicks = $('useNicks').checked; store.set('useNicks', P.useNicks); render(); };
+  $('clsCode').onchange = () => { CLS = cleanCls($('clsCode').value); $('clsCode').value = CLS; store.set('cls', CLS); refreshProfiles(true); };
+  $('backend').onchange = () => { store.set('backend', $('backend').value.trim()); poll(); refreshProfiles(true); };
   $('testLink').onclick = async () => {
     store.set('backend', $('backend').value.trim());
-    if(!backendUrl()){ $('testMsg').textContent = 'Enter an https URL first.'; return; }
+    if(!backendUrl()){ $('testMsg').textContent = 'Enter the relay address first.'; return; }
     $('testMsg').textContent = 'Testing…';
-    try{ const t = performance.now(); const r = await api({action:'host', code:'TEST', state:{}}); $('testMsg').textContent = r.ok ? `Connected (${Math.round(performance.now()-t)} ms)` : 'Relay answered with an error: ' + (r.error || ''); poll(); }
-    catch(e){ $('testMsg').textContent = 'Could not reach the relay. Check the URL and that access is set to "Anyone".'; }
+    try{ const t = performance.now(); const r = await api({action:'host', code:'TEST', state:{}}); $('testMsg').textContent = r.ok ? `Connected (${Math.round(performance.now()-t)} ms)` : 'Relay answered with an error: ' + (r.error || ''); poll(); refreshProfiles(true); }
+    catch(e){ $('testMsg').textContent = 'Could not reach the relay. Check the address.'; }
   };
-  $('tabs').onclick = e => { const t = e.target.dataset.t; if(!t) return; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('cur', b.dataset.t === t)); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('cur', x.id === t)); };
+  $('tabs').onclick = e => { const t = e.target.dataset.t; if(!t) return; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('cur', b.dataset.t === t)); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('cur', x.id === t)); if(t === 'tClass') refreshProfiles(); };
   $('closeSetup').onclick = () => $('drawer').classList.remove('on');
   $('drawer').onclick = e => { if(e.target.id === 'drawer') $('drawer').classList.remove('on'); };
+  $('pendingList').onclick = async e => {
+    const b = e.target.closest('button[data-n]'); if(!b) return;
+    try{ P.prof = await classOp('approve', {n:b.dataset.n, ok:b.dataset.ok === '1'}); renderPending(); render(); }catch(err){}
+  };
   document.addEventListener('keydown', e => {
     if(!$('present').classList.contains('on') || $('drawer').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if(LV.view || $('imp').classList.contains('on')) return;
     if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); primary(); }
     else if(e.key === 'ArrowRight') next(); else if(e.key === 'ArrowLeft') prev();
   });
   render(); poll(); setInterval(tick, 250);
+  classOp('getClass').then(d => {
+    if(d.names && Object.keys(d.names).length){ // names in the sheet win, so you can edit the class list there
+      P.roster = {}; for(const [n, v] of Object.entries(d.names)) P.roster[+n] = v;
+      P.rosterText = rosterIds().map(n => `${n} ${P.roster[n]}`).join('\n'); $('rosterText').value = P.rosterText; store.set('roster', P.rosterText);
+      P.prof = d; render(); renderPending();
+    } else classOp('setNames', {names:P.roster}).then(d2 => { P.prof = d2; render(); }).catch(() => {});
+  }).catch(() => {});
+  flushResults(); setInterval(flushResults, 60000);
+  if(backendUrl()) api({action:'info'}).then(r => { if(r && r.ok && r.sheetUrl){ $('sheetLink').href = r.sheetUrl; $('sheetLink').style.display = ''; } }).catch(() => {});
+  setInterval(() => { if(P.phase === 'lobby' || $('drawer').classList.contains('on')) refreshProfiles(); }, 6000);
+}
+const cleanCls = s => (String(s).toLowerCase().replace(/[^a-z0-9-]/g, '') || 'room11').slice(0, 24);
+async function refreshProfiles(force){
+  try{ const d = await classOp('getClass'); P.prof = d; renderPending(); if(force || P.phase === 'lobby') render(); }catch(e){}
+}
+function renderPending(){
+  const st = (P.prof && P.prof.st) || {};
+  const pend = Object.entries(st).filter(([, s]) => s.nk && !s.nkOk);
+  $('pendingList').innerHTML = pend.length ? pend.map(([n, s]) => `<div class="pend">${avatarSVG(s.av, 40)}<div class="who"><b>${esc(s.nk)}</b><span class="hint">${esc(P.roster[n] || 'Card ' + n)}</span></div>
+    <button data-n="${esc(n)}" data-ok="1" class="on">Approve</button><button data-n="${esc(n)}" data-ok="0">Reject</button></div>`).join('')
+    : '<p class="hint">No nicknames waiting.</p>';
+  const made = rosterIds().filter(n => st[n] && st[n].av).length;
+  $('rosterCheck').textContent = `${Object.keys(P.roster).length} students · ${made} have made a character.`;
 }
 function checkSetup(){
-  const q = P.quiz.questions, polls = q.filter(x => x.correct < 0).length;
-  $('quizCheck').textContent = `${q.length} question${q.length===1?'':'s'} found${polls ? `, ${polls} without a correct answer (poll)` : ''}.`;
-  $('rosterCheck').textContent = `${Object.keys(P.roster).length} students.`;
+  renderPending();
 }
 function newSession(){
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   P.code = Array.from({length:4}, () => A[Math.floor(Math.random()*A.length)]).join('');
-  P.sid = Date.now().toString(36); P.phase = 'lobby'; P.i = 0; P.answers = {}; P.saved = false;
+  P.sid = Date.now().toString(36); P.phase = 'lobby'; P.i = 0; P.answers = {}; P.saved = false; P.resStatus = ''; P.shown = new Set(); P.xp = null; P.endView = 'podium';
 }
-const qid = () => P.sid + '-' + P.i;
+const qid = () => P.phase === 'lobby' ? P.sid + '-L' : P.sid + '-' + P.i;
 const curQ = () => P.quiz.questions[P.i];
 const rosterIds = () => Object.keys(P.roster).map(Number).sort((a,b) => a-b);
-const nameOf = n => P.roster[n] || ('Card ' + n);
+const prof = n => (P.prof && P.prof.st && P.prof.st[n]) || null;
+const nameOf = n => { const s = prof(n); if(P.useNicks && s && s.nk && s.nkOk) return s.nk; return P.roster[n] || ('Card ' + n); };
 function counted(ans){ const ids = rosterIds(); return ids.length ? Object.keys(ans).filter(n => P.roster[n]) : Object.keys(ans); }
+function hereSet(){
+  const s = new Set(Object.keys(P.answers[P.sid + '-L'] || {}));
+  for(const [k, a] of Object.entries(P.answers)) if(k !== P.sid + '-L') Object.keys(a).forEach(n => s.add(n));
+  return s;
+}
 
 function addAnswer(n, letter){
+  if(P.phase === 'lobby'){
+    if(rosterIds().length && !P.roster[n]) return;
+    const a = P.answers[qid()] || (P.answers[qid()] = {});
+    if(!a[n]){ a[n] = letter; render(); }
+    return;
+  }
   if(P.phase !== 'question') return;
-  const q = curQ(); if(!q || L.indexOf(letter) >= q.opts.length) return; // ignore letters with no option (e.g. C on a true/false)
+  const q = curQ(); if(!q || L.indexOf(letter) >= q.opts.length) return;
   const a = P.answers[qid()] || (P.answers[qid()] = {});
   if(a[n] !== letter){ a[n] = letter; render(); }
 }
 function setPhase(ph, i = P.i){
   P.phase = ph; P.i = i;
-  P.tEnd = (ph === 'question' && P.timer) ? Date.now() + P.timer*1000 : 0;
-  if(ph === 'end') saveSession();
-  if(P.local) P.local.pause(ph !== 'question', ph === 'reveal' ? 'Answer revealed' : ph === 'end' ? 'Quiz finished' : 'Waiting to start');
+  const secs = ph === 'question' ? ((P.quiz.questions[i] && +P.quiz.questions[i].time) || P.timer) : 0;
+  P.tEnd = secs ? Date.now() + secs*1000 : 0;
+  if(ph === 'end') finishSession();
+  if(P.local) P.local.pause(ph !== 'question' && ph !== 'lobby', ph === 'reveal' ? 'Answer revealed' : 'Quiz finished');
   render(); poll(true);
 }
 function primary(){
@@ -646,34 +1332,32 @@ function tick(){
     live ? '<span class="dot ok"></span>Scanner connected' : '<span class="dot"></span>Waiting for scanner';
 }
 
-// sync loop: publish state, pull answers + remote button presses
 let pollWake = null;
 async function poll(nudge){
   if(nudge && pollWake){ pollWake(); return; }
   if(P.polling) return; P.polling = true;
   while(backendUrl()){
     const q = curQ();
+    const names = {}; for(const n of rosterIds()) names[n] = nameOf(n);
     const state = {
       phase: P.phase, i: P.i, total: P.quiz.questions.length, qid: qid(), title: P.quiz.title,
-      q: q ? {text:q.text, n:q.opts.length, correct: P.phase === 'reveal' ? q.correct : -1} : null,
-      names: P.roster
+      q: q && P.phase !== 'lobby' ? {text:q.text, n:q.opts.length, correct: P.phase === 'reveal' ? q.correct : -1} : null, names
     };
     try{
       const t0 = Date.now();
       const r = await api({action:'host', code:P.code, state});
       P.linkOK = !!r.ok;
       if(r.ok){
-        // clock-skew-safe: relay time vs our time
         P.scannerAt = r.scannerAt ? Date.now() - (r.now - r.scannerAt) : 0;
         if(state.qid === qid()) for(const [n, l] of Object.entries(r.answers || {})) addAnswer(+n, l);
         for(const c of r.cmds || []){
-          if((c.qid && c.qid !== qid()) || (c.phase && c.phase !== P.phase)) continue; // stale or double press
+          if((c.qid && c.qid !== qid()) || (c.phase && c.phase !== P.phase)) continue;
           if(c.cmd === 'primary') primary(); else if(c.cmd === 'next') next(); else if(c.cmd === 'prev') prev();
         }
       }
       if(Date.now() - t0 < 50) await sleep(300);
     }catch(e){ P.linkOK = false; await sleep(2000); }
-    await new Promise(res => { pollWake = res; setTimeout(res, 600); });
+    await new Promise(res => { pollWake = res; setTimeout(res, lastRT < 400 ? 200 : 600); });
     pollWake = null;
   }
   P.polling = false;
@@ -682,22 +1366,73 @@ async function poll(nudge){
 async function toggleLocal(){
   if(P.local){ P.local.stop(); P.local = null; $('lscan').classList.remove('on'); render(); return; }
   $('lscan').classList.add('on');
-  P.local = Scanner($('lstage'), (n, l) => addAnswer(n, l), n => P.roster[n] || n);
-  try{ await P.local.start(); P.local.pause(P.phase !== 'question', P.phase === 'lobby' ? 'Waiting to start' : 'Answer revealed'); }
-  catch(e){ $('lscan').classList.remove('on'); P.local = null; alertBox('Camera not available here. This page needs https and camera permission.'); }
+  P.local = Scanner($('lstage'), (n, l) => addAnswer(n, l), n => nameOf(n));
+  try{ await P.local.start(); P.local.pause(P.phase !== 'question' && P.phase !== 'lobby', 'Answer revealed'); }
+  catch(e){ $('lscan').classList.remove('on'); P.local = null; P.camErr = true; }
   render();
 }
-function alertBox(text){ $('pScreen').insertAdjacentHTML('afterbegin', `<p class="hint" style="color:var(--hi)">${esc(text)}</p>`); }
 
-function saveSession(){
+// ---------- scoring, XP, saving ----------
+function scoreSession(){
+  const qs = P.quiz.questions, graded = qs.map((q, i) => q.correct >= 0 ? i : -1).filter(i => i >= 0);
+  const ids = rosterIds().length ? rosterIds() : [...hereSet()].map(Number);
+  const res = {};
+  for(const n of ids){
+    let score = 0, answered = 0, streak = 0, best = 0, xp = 0;
+    qs.forEach((q, i) => {
+      const v = (P.answers[P.sid + '-' + i] || {})[n]; if(!v) { streak = 0; return; }
+      answered++; xp += 5;
+      if(q.correct >= 0){
+        if(v === L[q.correct]){ score++; xp += 10; streak++; if(streak >= 3) xp += 5; best = Math.max(best, streak); } else streak = 0;
+      }
+    });
+    if(answered) res[n] = {score, answered, best, xp};
+  }
+  return {graded, res};
+}
+let flushing = false;
+async function flushResults(){
+  if(flushing || !backendUrl()) return; flushing = true;
+  try{
+    for(;;){
+      const q = store.get('pendingResults', []); if(!q.length) break;
+      const r = await api({action:'saveResults', r:q[0]});
+      if(!r || !r.ok) throw new Error((r && r.error) || 'save failed');
+      store.set('pendingResults', store.get('pendingResults', []).filter(x => x.sid !== q[0].sid));
+      if(P && q[0].sid === P.sid){ P.resStatus = 'saved'; render(); }
+    }
+  }catch(e){ if(P && P.resStatus === 'saving'){ P.resStatus = 'queued'; render(); } }
+  flushing = false;
+}
+async function finishSession(){
   if(P.saved) return; P.saved = true;
   const hist = store.get('history', []);
   hist.push({id:P.sid, date:new Date().toLocaleString('en-AU'), title:P.quiz.title, subject:P.subject, evidence:P.evidence,
-    questions:P.quiz.questions, roster:P.roster, answers:P.quiz.questions.map((_, i) => P.answers[P.sid + '-' + i] || {})});
+    questions:P.quiz.questions.map(q => ({text:q.text, opts:q.opts, correct:q.correct})), roster:P.roster, answers:P.quiz.questions.map((_, i) => P.answers[P.sid + '-' + i] || {})});
   store.set('history', hist.slice(-200));
+  const pad = v => String(v).padStart(2, '0'), d = new Date();
+  const rec = {sid:P.sid, cls:CLS, date:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    title:P.quiz.title, subject:P.subject, evidence:P.evidence,
+    questions:P.quiz.questions.map(q => ({text:q.text, opts:q.opts, correct:q.correct})),
+    students:[...hereSet()].map(Number).filter(n => !rosterIds().length || P.roster[n]).sort((x, y) => x - y)
+      .map(n => ({n, name:P.roster[n] || 'Card ' + n, answers:P.quiz.questions.map((_, i) => (P.answers[P.sid + '-' + i] || {})[n] || '')}))
+      .filter(s => s.answers.some(v => v))};
+  if(!rec.students.length) P.resStatus = 'empty';
+  else if(backendUrl()){ store.set('pendingResults', store.get('pendingResults', []).concat([rec])); P.resStatus = 'saving'; flushResults(); }
+  else P.resStatus = 'local';
+  const {res} = scoreSession(), awards = {};
+  for(const [n, r] of Object.entries(res)) if(!rosterIds().length || P.roster[n]) awards[n] = r.xp;
+  const before = {}; for(const n of Object.keys(awards)) before[n] = (prof(n) && prof(n).xp) || 0;
+  P.xp = {awards, before, saved:false};
+  try{ P.prof = await classOp('addXP', {sid:P.sid, awards}); P.xp.saved = true; }catch(e){ P.xp.err = true; }
+  render();
 }
 
+const resLine = () => ({saving:'saving to Google Sheet…', saved:'saved to Google Sheet ✓', queued:'<b style="color:var(--hi)">couldn\'t reach Google: will keep trying</b>', local:'saved on this device only', empty:'no answers to save'})[P.resStatus] || '';
 // ---------- presenter rendering ----------
+function chip(n, cls, size, label){
+  return `<div class="ach ${cls}">${avatarSVG(prof(n) && prof(n).av, size)}<span>${esc(label || nameOf(n))}</span></div>`;
+}
 function optTiles(q, a, reveal){
   const counts = L.map(l => Object.entries(a).filter(([n, v]) => v === l && (!rosterIds().length || P.roster[n])).length);
   const max = Math.max(1, ...counts);
@@ -714,51 +1449,73 @@ function render(){
   const S = $('pScreen'), F = $('pFoot'), qs = P.quiz.questions, ids = rosterIds();
   const scanBtn = `<button id="bLocal" class="${P.local ? 'on' : ''}">${P.local ? 'Stop scanning here' : 'Scan here'}</button>`;
   const setupBtn = `<button id="bSetup">Set up</button>`;
+  const camErr = P.camErr ? '<p class="hint" style="color:var(--hi)">Camera not available here. This page needs https and camera permission.</p>' : '';
   if(P.phase === 'lobby'){
-    S.innerHTML = `<div class="lobby">
-      <h2>${esc(P.quiz.title)}</h2>
-      <div class="meta">${qs.length} questions · ${esc(P.subject)}${P.evidence ? ' · counts as evidence' : ''} · ${ids.length || 'no'} students</div>
-      ${backendUrl() ? `<div class="joinbox"><div class="big">${P.code}</div><div><p><b>Scanner:</b> open this page on your phone</p><p>tap <b>Scan</b> and enter the code</p></div></div>`
-        : `<p class="meta" style="margin-top:28px">No phone link set up. Use <b>Scan here</b>, or add the relay in <b>Set up → Phone link</b>.</p>`}
-      <p class="meta">Students: get your cards ready.</p></div>`;
-    F.innerHTML = `${setupBtn}${scanBtn}<span class="sp"></span><button class="pri" id="bMain" ${qs.length ? '' : 'disabled'}>Start quiz</button>`;
+    const here = [...new Set(Object.keys(P.answers[P.sid + '-L'] || {}))].map(Number).sort((a,b) => a-b);
+    S.innerHTML = `${camErr}<div class="lobby2">
+      <div class="lhead"><div><h2>${esc(P.quiz.title)}</h2>
+        <div class="meta">${qs.length} questions · ${esc(P.subject)}${P.evidence ? ' · counts as evidence' : ''}</div></div>
+        ${backendUrl() ? `<div class="joinbox"><div class="big">${P.code}</div><div><p><b>Scanner:</b> open this page on your phone,</p><p>tap <b>Scan</b>, enter the code</p></div></div>` : ''}
+      </div>
+      <div class="checkin"><b>${here.length}${ids.length ? ' / ' + ids.length : ''}</b> checked in <span class="hint">· hold up your card to join</span></div>
+      <div class="crowd">${here.map(n => { const isNew = !P.shown.has(n); P.shown.add(n); return chip(n, isNew ? 'pop' : '', 78); }).join('') || '<p class="hint">Waiting for cards…</p>'}</div>
+    </div>`;
+    F.innerHTML = `${setupBtn}${scanBtn}<button id="bLib">Quizzes</button><button id="bEdit">Edit this quiz</button><span class="sp"></span><button class="pri" id="bMain" ${qs.length ? '' : 'disabled'}>Start quiz</button>`;
   } else if(P.phase === 'question' || P.phase === 'reveal'){
     const q = curQ(), a = P.answers[qid()] || {}, reveal = P.phase === 'reveal', got = counted(a).length;
     let extra = '';
     if(!reveal){
       extra = `<div class="answered"><div class="n">${got}${ids.length ? ' / ' + ids.length : ''}</div><div class="lbl">answered</div>
-        ${P.tEnd ? `<span class="sp" style="flex:1"></span><div class="timer" id="pTimer">${Math.max(0, Math.ceil((P.tEnd-Date.now())/1000))}</div>` : ''}</div>
-        ${ids.length ? `<div class="chips">${ids.map(n => `<span class="chip ${a[n] ? 'in' : ''}">${esc(nameOf(n))}</span>`).join('')}</div>` : ''}`;
+        ${P.tEnd ? `<span style="flex:1"></span><div class="timer" id="pTimer">${Math.max(0, Math.ceil((P.tEnd-Date.now())/1000))}</div>` : ''}</div>
+        ${ids.length ? `<div class="crowd sm">${ids.map(n => chip(n, a[n] ? 'in' : 'out', 38)).join('')}</div>` : ''}`;
     } else {
       const right = q.correct >= 0 ? counted(a).filter(n => a[n] === L[q.correct]).length : 0;
       extra = `<div class="answered">${q.correct >= 0 ? `<div class="pct">${got ? Math.round(right/got*100) : 0}% correct</div><div class="lbl">${right} of ${got}</div>` : `<div class="lbl">Poll · ${got} answered</div>`}</div>
-        ${P.showNames && ids.length ? `<div class="chips">${ids.map(n => `<span class="chip ${!a[n] ? '' : q.correct < 0 ? 'in' : a[n] === L[q.correct] ? 'r' : 'w'}">${esc(nameOf(n))}${a[n] ? ' · ' + a[n] : ''}</span>`).join('')}</div>` : ''}`;
+        ${P.showNames && ids.length ? `<div class="crowd sm">${ids.filter(n => a[n]).map(n => chip(n, q.correct < 0 ? 'in' : a[n] === L[q.correct] ? 'right' : 'wrong', 38, nameOf(n) + ' · ' + a[n])).join('')}</div>` : ''}`;
     }
-    S.innerHTML = `<div class="qhead"><span>Question ${P.i + 1} of ${qs.length}</span><span>${reveal ? 'Answer' : ''}</span></div>
-      <div class="qtext">${esc(q.text)}</div>${optTiles(q, a, reveal)}${extra}`;
+    S.innerHTML = `${camErr}<div class="qhead"><span>Question ${P.i + 1} of ${qs.length}</span><span>${reveal ? 'Answer' : ''}</span></div>
+      <div class="qbody ${q.img ? 'withimg' : ''}"><div class="qtext">${esc(q.text)}</div>${q.img ? `<img class="qimg" src="${imgSrc(q, render)}" alt="">` : ''}</div>${optTiles(q, a, reveal)}${extra}`;
     F.innerHTML = `${setupBtn}${scanBtn}${reveal ? `<button id="bNames" class="${P.showNames ? 'on' : ''}">Names</button>` : ''}<span class="sp"></span>
       <button id="bPrev">Back</button><button class="pri" id="bMain">${reveal ? (P.i < qs.length - 1 ? 'Next question' : 'Finish') : 'Reveal'}</button>`;
   } else {
-    const graded = qs.map((q, i) => q.correct >= 0 ? i : -1).filter(i => i >= 0);
-    const rows = (ids.length ? ids : [...new Set(qs.flatMap((_, i) => Object.keys(P.answers[P.sid + '-' + i] || {})).map(Number))].sort((a,b) => a-b));
-    const cell = (n, i) => { const v = (P.answers[P.sid + '-' + i] || {})[n]; const q = qs[i];
-      if(!v) return '<td class="m">–</td>'; if(q.correct < 0) return `<td>${v}</td>`; return v === L[q.correct] ? `<td class="y">${v}</td>` : `<td class="x">${v}</td>`; };
-    const score = n => graded.filter(i => (P.answers[P.sid + '-' + i] || {})[n] === L[qs[i].correct]).length;
-    const qpct = i => { const a = P.answers[P.sid + '-' + i] || {}, c = counted(a); if(qs[i].correct < 0 || !c.length) return '–'; return Math.round(c.filter(n => a[n] === L[qs[i].correct]).length / c.length * 100) + '%'; };
-    S.innerHTML = `<div class="results"><h2>Results</h2><div class="meta">${esc(P.quiz.title)} · ${esc(P.subject)} · ${P.evidence ? 'saved as evidence' : 'not counted as evidence'} · ${new Date().toLocaleDateString('en-AU')}</div>
-      <div class="tbl"><table><thead><tr><th class="l">Card</th><th class="l">Student</th>${qs.map((_, i) => `<th>Q${i+1}</th>`).join('')}<th>Score</th><th>%</th></tr></thead><tbody>
-      ${rows.map(n => `<tr><td class="l">${n}</td><td class="l">${esc(nameOf(n))}</td>${qs.map((_, i) => cell(n, i)).join('')}<td><b>${score(n)}/${graded.length}</b></td><td>${graded.length ? Math.round(score(n)/graded.length*100) : '–'}${graded.length ? '%' : ''}</td></tr>`).join('')}
-      <tr><td class="l" colspan="2"><b>Class correct</b></td>${qs.map((_, i) => `<td><b>${qpct(i)}</b></td>`).join('')}<td colspan="2"></td></tr>
-      </tbody></table></div><p class="hint" id="copyMsg"></p></div>`;
-    F.innerHTML = `${setupBtn}<span class="sp"></span><button id="bPrev">Back</button><button id="bCopy">Copy CSV</button><button class="pri" id="bAgain">New session</button>`;
-    P._csv = () => [['Card','Student',...qs.map((_, i) => 'Q' + (i+1)),'Score','Out of','Percent'].join(','),
-      ...rows.map(n => [n, '"' + nameOf(n).replace(/"/g,'""') + '"', ...qs.map((_, i) => (P.answers[P.sid + '-' + i] || {})[n] || ''), score(n), graded.length, graded.length ? Math.round(score(n)/graded.length*100) : ''].join(','))].join('\n');
+    const {graded, res} = scoreSession();
+    const rows = (ids.length ? ids : Object.keys(res).map(Number).sort((a,b) => a-b));
+    if(P.endView === 'podium'){
+      const ranked = Object.entries(res).sort((x, y) => y[1].score - x[1].score || y[1].best - x[1].best || y[1].answered - x[1].answered);
+      const top = graded.length ? ranked.slice(0, 3) : [];
+      const order = [top[1], top[0], top[2]];
+      const pod = top.length ? `<div class="podium">${order.map((t, k) => !t ? '<div></div>' : `<div class="step s${[2,1,3][k]}">
+          ${chip(+t[0], 'big', [100,130,90][k])}<div class="block"><b>${[2,1,3][k]}</b><span>${t[1].score}/${graded.length}</span></div></div>`).join('')}</div>` : '';
+      const xpRows = P.xp ? Object.entries(P.xp.awards).sort((x, y) => y[1] - x[1]).map(([n, x]) => {
+        const b = P.xp.before[n] || 0, up = levelOf(b + x) > levelOf(b);
+        return `<div class="xprow">${avatarSVG(prof(n) && prof(n).av, 34)}<span class="nm">${esc(nameOf(n))}</span><b>+${x} XP</b>${up ? `<span class="lvup">Level ${levelOf(b + x)}!</span>` : ''}</div>`; }).join('') : '';
+      S.innerHTML = `<div class="results"><h2>${graded.length ? 'Top of the class' : 'Thanks for playing'}</h2>
+        <div class="meta">${esc(P.quiz.title)} · ${esc(P.subject)} · ${P.evidence ? 'counts as evidence' : 'not counted as evidence'} · ${resLine()}</div>
+        ${pod}<h3 class="xph">XP earned ${P.xp && P.xp.err ? '<span class="hint">(couldn\'t save to the relay)</span>' : ''}</h3><div class="xpgrid">${xpRows || '<p class="hint">No answers recorded.</p>'}</div></div>`;
+      F.innerHTML = `${setupBtn}<span class="sp"></span><button id="bPrev">Back</button><button id="bTable">Results table</button><button class="pri" id="bAgain">New session</button>`;
+    } else {
+      const cell = (n, i) => { const v = (P.answers[P.sid + '-' + i] || {})[n]; const q = qs[i];
+        if(!v) return '<td class="m">–</td>'; if(q.correct < 0) return `<td>${v}</td>`; return v === L[q.correct] ? `<td class="y">${v}</td>` : `<td class="x">${v}</td>`; };
+      const score = n => (res[n] && res[n].score) || 0;
+      const qpct = i => { const a = P.answers[P.sid + '-' + i] || {}, c = counted(a); if(qs[i].correct < 0 || !c.length) return '–'; return Math.round(c.filter(n => a[n] === L[qs[i].correct]).length / c.length * 100) + '%'; };
+      S.innerHTML = `<div class="results"><h2>Results</h2><div class="meta">${esc(P.quiz.title)} · ${esc(P.subject)} · ${P.evidence ? 'counts as evidence' : 'not counted as evidence'} · ${new Date().toLocaleDateString('en-AU')} · ${resLine()}</div>
+        <div class="tbl"><table><thead><tr><th class="l">Card</th><th class="l">Student</th>${qs.map((_, i) => `<th>Q${i+1}</th>`).join('')}<th>Score</th><th>%</th></tr></thead><tbody>
+        ${rows.map(n => `<tr><td class="l">${n}</td><td class="l">${esc(P.roster[n] || 'Card ' + n)}</td>${qs.map((_, i) => cell(n, i)).join('')}<td><b>${score(n)}/${graded.length}</b></td><td>${graded.length ? Math.round(score(n)/graded.length*100) + '%' : '–'}</td></tr>`).join('')}
+        <tr><td class="l" colspan="2"><b>Class correct</b></td>${qs.map((_, i) => `<td><b>${qpct(i)}</b></td>`).join('')}<td colspan="2"></td></tr>
+        </tbody></table></div><p class="hint" id="copyMsg"></p></div>`;
+      F.innerHTML = `${setupBtn}<span class="sp"></span><button id="bPodium">Podium</button><button id="bCopy">Copy CSV</button><button class="pri" id="bAgain">New session</button>`;
+      P._csv = () => [['Card','Student',...qs.map((_, i) => 'Q' + (i+1)),'Score','Out of','Percent'].join(','),
+        ...rows.map(n => [n, '"' + (P.roster[n] || 'Card ' + n).replace(/"/g,'""') + '"', ...qs.map((_, i) => (P.answers[P.sid + '-' + i] || {})[n] || ''), score(n), graded.length, graded.length ? Math.round(score(n)/graded.length*100) : ''].join(','))].join('\n');
+    }
   }
   const on = (id, fn) => { const b = $(id); if(b) b.onclick = fn; };
   on('bMain', primary); on('bPrev', prev); on('bLocal', toggleLocal);
-  on('bSetup', () => $('drawer').classList.add('on'));
+  on('bLib', openLibrary); on('bEdit', () => openEditor(P.quizId));
+  on('bSetup', () => { $('drawer').classList.add('on'); refreshProfiles(); });
   on('bNames', () => { P.showNames = !P.showNames; render(); });
-  on('bAgain', () => { newSession(); render(); poll(true); });
+  on('bTable', () => { P.endView = 'table'; render(); });
+  on('bPodium', () => { P.endView = 'podium'; render(); });
+  on('bAgain', () => { newSession(); render(); poll(true); refreshProfiles(true); });
   on('bCopy', async () => { try{ await navigator.clipboard.writeText(P._csv()); $('copyMsg').textContent = 'Copied. Paste into Excel or Sheets.'; }catch(e){ $('copyMsg').textContent = 'Copy blocked by the browser.'; } });
 }
 
@@ -778,33 +1535,37 @@ async function joinScan(){
   const code = $('sCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const u = $('sBackend').value.trim(); if(u) store.set('backend', u);
   if(code.length < 4){ $('sJoinMsg').textContent = 'Enter the 4-letter code from the projector.'; return; }
-  if(!backendUrl()){ $('sJoinMsg').textContent = 'Add the relay URL first (same one as the presenter).'; return; }
+  if(!backendUrl()){ $('sJoinMsg').textContent = 'Add the relay address first (same one as the presenter).'; return; }
   $('sJoinMsg').textContent = 'Connecting…';
   try{
     const r = await api({action:'scan', code});
     if(!r.ok || !r.state){ $('sJoinMsg').textContent = 'No quiz found with that code. Check the projector.'; return; }
     SC.code = code; store.set('lastCode', code);
     $('sJoin').style.display = 'none'; $('sLive').style.display = 'flex';
-    SC.cam = Scanner($('sStage'), (n, l) => { if(!SC.state || SC.state.phase !== 'question') return; if(SC.state.q && L.indexOf(l) >= SC.state.q.n) return; if(SC.answers[n] !== l){ SC.answers[n] = l; SC.dirty = true; sRender(); } },
-      n => (SC.state && SC.state.names && SC.state.names[n]) || n);
+    SC.cam = Scanner($('sStage'), (n, l) => {
+        const ph = SC.state && SC.state.phase; if(ph !== 'question' && ph !== 'lobby') return;
+        if(ph === 'question' && SC.state.q && L.indexOf(l) >= SC.state.q.n) return;
+        if(ph === 'lobby' && SC.answers[n]) return;
+        if(SC.answers[n] !== l){ SC.answers[n] = l; sRender(); }
+      }, n => (SC.state && SC.state.names && SC.state.names[n]) || n);
     try{ await SC.cam.start(); }catch(e){ $('sQ').textContent = 'Camera blocked: open over https and allow the camera.'; }
     applyState(r.state); scanLoop();
-  }catch(e){ $('sJoinMsg').textContent = 'Could not reach the relay. Check the URL.'; }
+  }catch(e){ $('sJoinMsg').textContent = 'Could not reach the relay. Check the address.'; }
 }
 function press(cmd){ SC.cmds.push({cmd, qid:SC.qid, phase:SC.state && SC.state.phase}); if(SC.wake) SC.wake(); }
 function applyState(st){
   SC.state = st;
   if(st.qid !== SC.qid){ SC.qid = st.qid; SC.answers = {}; }
   const ph = st.phase;
-  if(SC.cam) SC.cam.pause(ph !== 'question', ph === 'lobby' ? 'Waiting for the quiz to start' : ph === 'reveal' ? 'Answer revealed' : 'Quiz finished');
+  if(SC.cam) SC.cam.pause(ph !== 'question' && ph !== 'lobby', ph === 'reveal' ? 'Answer revealed' : 'Quiz finished');
   sRender();
 }
 function sRender(){
   const st = SC.state; if(!st) return;
   const ph = st.phase;
-  $('sQ').textContent = ph === 'lobby' ? `${st.title} · ready` : ph === 'end' ? `${st.title} · finished` : `Q${st.i + 1}/${st.total} · ${st.q ? st.q.text : ''}`;
+  $('sQ').textContent = ph === 'lobby' ? `${st.title} · check-in` : ph === 'end' ? `${st.title} · finished` : `Q${st.i + 1}/${st.total} · ${st.q ? st.q.text : ''}`;
   const names = st.names || {}, ids = Object.keys(names), n = Object.keys(SC.answers).filter(k => !ids.length || names[k]).length;
-  $('sN').textContent = n; $('sOf').textContent = ids.length ? `of ${ids.length} answered` : 'answered';
+  $('sN').textContent = n; $('sOf').textContent = (ids.length ? `of ${ids.length} ` : '') + (ph === 'lobby' ? 'checked in' : 'answered');
   const cnt = L.slice(0, st.q ? st.q.n : 4).map(l => `<span style="background:${COL[l]}">${l} ${Object.values(SC.answers).filter(v => v === l).length}</span>`).join('');
   $('sT').innerHTML = ph === 'question' || ph === 'reveal' ? cnt : '';
   $('sMain').textContent = ph === 'lobby' ? 'Start' : ph === 'question' ? 'Reveal' : ph === 'reveal' ? (st.i < st.total - 1 ? 'Next question' : 'Finish') : 'Done';
@@ -813,15 +1574,85 @@ function sRender(){
 async function scanLoop(){
   for(;;){
     const body = {action:'scan', code:SC.code, qid:SC.qid};
-    if(SC.state && SC.state.phase === 'question' && Object.keys(SC.answers).length) body.answers = SC.answers;
+    if(SC.state && (SC.state.phase === 'question' || SC.state.phase === 'lobby') && Object.keys(SC.answers).length) body.answers = SC.answers;
     if(SC.cmds.length){ body.cmds = SC.cmds; SC.cmds = []; }
     try{
       const r = await api(body);
       SC.ok = !!r.ok; if(r.ok && r.state) applyState(r.state);
     }catch(e){ SC.ok = false; if(body.cmds) SC.cmds = body.cmds.concat(SC.cmds); await sleep(1500); }
     $('sLink').innerHTML = SC.ok ? '<span class="dot ok"></span>Linked' : '<span class="dot bad"></span>Reconnecting';
-    await new Promise(res => { SC.wake = res; setTimeout(res, 700); }); SC.wake = null;
+    await new Promise(res => { SC.wake = res; setTimeout(res, lastRT < 400 ? 200 : 700); }); SC.wake = null;
   }
+}
+
+// ============ CHARACTERS (kiosk on the class iPad) ============
+let KS = null;
+function startKiosk(){
+  show('chars'); if(KS){ kLoad(); return; }
+  KS = {data:blankClass(), cam:null, b:null, cat:'b', idle:null};
+  $('kCls').value = CLS;
+  $('kCls').onchange = () => { CLS = cleanCls($('kCls').value); $('kCls').value = CLS; store.set('cls', CLS); kLoad(); };
+  $('kHome').onclick = () => { if(KS.cam){ KS.cam.stop(); KS.cam = null; } location.hash = ''; route(); };
+  $('kCamBtn').onclick = kCam;
+  $('kGrid').onclick = e => { const t = e.target.closest('[data-n]'); if(t) kOpen(+t.dataset.n); };
+  $('kCats').onclick = e => { const b = e.target.closest('[data-c]'); if(!b) return; KS.cat = b.dataset.c; kBuild(); kPoke(); };
+  $('kOpts').onclick = e => { const b = e.target.closest('[data-i]'); if(!b || b.disabled) return; KS.b.av[KS.cat] = +b.dataset.i; kBuild(); kPoke(); };
+  $('kRand').onclick = () => { const lv = levelOf(KS.b.xp); for(const [k] of AV_CATS){ const ok = AV[k].map((x, i) => x.lvl <= lv ? i : -1).filter(i => i >= 0); KS.b.av[k] = ok[Math.floor(Math.random()*ok.length)]; } kBuild(); kPoke(); };
+  $('kNickGen').onclick = () => { KS.b.nk = randomNick(); KS.b.gen = true; $('kNick').value = ''; kBuild(); kPoke(); };
+  $('kNick').oninput = () => { const v = $('kNick').value.replace(/[^\w '\-]/g, '').slice(0, 20); if(v !== $('kNick').value) $('kNick').value = v; KS.b.nk = v.trim(); KS.b.gen = false; kBuild(); kPoke(); };
+  $('kCancel').onclick = kClose;
+  $('kSave').onclick = kSave;
+  kLoad();
+}
+async function kLoad(){
+  try{ KS.data = await classOp('getClass'); $('kMsg').textContent = ''; }
+  catch(e){ $('kMsg').textContent = 'Could not reach the relay. Changes can\'t be saved until it\'s back.'; }
+  kGrid();
+}
+function kName(n){ return (KS.data.names && KS.data.names[n]) || ('Card ' + n); }
+function kGrid(){
+  const names = KS.data.names || {}, st = KS.data.st || {};
+  const ids = Object.keys(names).length ? Object.keys(names).map(Number).sort((a,b) => a-b) : Array.from({length:40}, (_, i) => i + 1);
+  $('kGrid').innerHTML = ids.map(n => { const s = st[n] || {}; return `<button class="ktile ${s.av ? '' : 'none'}" data-n="${n}">${avatarSVG(s.av, 64)}<b>${esc(kName(n))}</b><span>Card ${n}${s.av ? ' · Lvl ' + levelOf(s.xp) : ''}</span></button>`; }).join('');
+  $('kPick').style.display = 'flex'; $('kBuild').style.display = 'none';
+}
+async function kCam(){
+  if(KS.cam){ KS.cam.stop(); KS.cam = null; $('kCamWrap').classList.remove('on'); $('kCamBtn').textContent = 'Scan my card'; return; }
+  $('kCamWrap').classList.add('on'); $('kCamBtn').textContent = 'Stop camera';
+  KS.cam = Scanner($('kStage'), n => { if(!KS.b) kOpen(n); }, n => kName(n), 'user');
+  try{ await KS.cam.start(); }catch(e){ $('kCamWrap').classList.remove('on'); KS.cam = null; $('kMsg').textContent = 'Camera not available. Tap your name instead.'; $('kCamBtn').textContent = 'Scan my card'; }
+}
+function kOpen(n){
+  const s = (KS.data.st || {})[n] || {};
+  KS.b = {n, av:Object.assign({}, DEFAULT_AV, s.av || {}), nk:s.nk || '', nkOk:!!s.nkOk, gen:isGenNick(s.nk), xp:s.xp || 0, origNk:s.nk || ''};
+  if(!s.av) KS.b.av.c = Math.floor(Math.random() * 10);
+  KS.cat = 'b'; $('kNick').value = KS.b.gen ? '' : KS.b.nk;
+  if(KS.cam) KS.cam.pause(true, '');
+  $('kPick').style.display = 'none'; $('kBuild').style.display = 'grid'; kBuild(); kPoke();
+}
+function kClose(){ KS.b = null; clearTimeout(KS.idle); if(KS.cam) KS.cam.pause(false); kGrid(); }
+function kPoke(){ clearTimeout(KS.idle); KS.idle = setTimeout(kClose, 90000); }
+function kBuild(){
+  const b = KS.b, lv = levelOf(b.xp), next = xpForLevel(lv + 1), cur = xpForLevel(lv);
+  $('kPrev').innerHTML = avatarSVG(b.av, 230);
+  $('kWho').textContent = kName(b.n);
+  const changed = b.nk !== b.origNk;
+  $('kNickShow').innerHTML = b.nk ? `${esc(b.nk)} <span class="hint">${b.gen ? '' : (!changed && b.nkOk) ? '· approved' : '· your teacher will check this name'}</span>` : '<span class="hint">No nickname yet</span>';
+  $('kLvl').innerHTML = `<b>Level ${lv}</b> <span class="hint">${b.xp} XP · ${next - b.xp} XP to level ${lv + 1}</span><div class="xpbar"><i style="width:${Math.min(100, (b.xp - cur) / (next - cur) * 100)}%"></i></div>`;
+  $('kCats').innerHTML = AV_CATS.map(([k, label]) => `<button data-c="${k}" class="${KS.cat === k ? 'cur' : ''}">${label}</button>`).join('');
+  $('kOpts').innerHTML = AV[KS.cat].map((o, i) => {
+    const locked = o.lvl > lv, av = Object.assign({}, b.av, {[KS.cat]:i});
+    return `<button class="kopt ${b.av[KS.cat] === i ? 'cur' : ''} ${locked ? 'locked' : ''}" data-i="${i}" ${locked ? 'disabled' : ''} aria-label="${esc(o.name)}">
+      ${avatarSVG(av, 66)}<span>${locked ? 'Level ' + o.lvl : esc(o.name)}</span></button>`;
+  }).join('');
+}
+async function kSave(){
+  const b = KS.b; $('kSave').disabled = true;
+  try{
+    KS.data = await classOp('saveStudent', {n:b.n, s:{av:b.av, nk:b.nk, gen:b.gen}});
+    $('kPrev').insertAdjacentHTML('beforeend', '<div class="saved">Saved!</div>');
+    setTimeout(() => { $('kSave').disabled = false; kClose(); }, 1300);
+  }catch(e){ $('kSave').disabled = false; $('kMsg').textContent = 'Could not save. Check the connection and try again.'; }
 }
 
 window.addEventListener('hashchange', route);
